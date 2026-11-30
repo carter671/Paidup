@@ -28,15 +28,15 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
       {params.connected ? <p className="mb-4 text-[14px] text-green-800">Connected.</p> : null}
       <section className="grid gap-4 lg:grid-cols-3">
         <article className="rounded-[10px] border border-cream-200 bg-white p-5">
-          <h2 className="text-[18px] font-semibold">Plaid</h2>
-          <p className="mt-2 text-[14px] text-secondary">Connect the business bank account. New transactions and balances show up on the dashboard.</p>
+          <h2 className="text-[18px] font-semibold">Bank account</h2>
+          <p className="mt-2 text-[14px] text-secondary">Connect the business bank account through Plaid. New transactions and balances show up on the dashboard.</p>
           <div className="mt-4">{plaidConfigured() ? <PlaidConnect label="Connect a bank" /> : <p className="text-[14px] text-secondary">Bank linking isn't available yet.</p>}</div>
         </article>
         <article className="rounded-[10px] border border-cream-200 bg-white p-5">
           <h2 className="text-[18px] font-semibold">Accounting</h2>
           <p className="mt-2 text-[14px] text-secondary">One connection covers QuickBooks Online, Xero, FreshBooks, Sage, Zoho Books, Wave, and other accounting tools.</p>
           <p className="mt-3 text-[13px] text-secondary">QuickBooks · Xero · FreshBooks · Sage · Zoho · Wave</p>
-          <p className="mt-2 text-[13px] text-mute">{accountingOn ? "Included on this workspace." : "Available with accounting sync."}</p>
+          {mergeConfigured() ? <p className="mt-2 text-[13px] text-mute">{accountingOn ? "Included on this workspace." : "Available with accounting sync."}</p> : null}
           <div className="mt-4 flex flex-wrap gap-2">
             {mergeConfigured() ? <MergeConnect /> : <p className="text-[14px] text-secondary">Accounting connection isn't available yet.</p>}
             {qboConfigured() && role === "OWNER" ? (
