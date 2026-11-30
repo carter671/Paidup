@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: paidup
+      POSTGRES_PASSWORD: paidup
+      POSTGRES_DB: paidup
+    ports:
+      - "5432:5432"
+    volumes:
+      - paidup_pg:/var/lib/postgresql/data
+
+volumes:
+  paidup_pg:
