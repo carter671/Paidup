@@ -7,6 +7,8 @@ import { appUrl } from "@/lib/email";
 import { formatDate, money } from "@/lib/format";
 import { PageHeader, StatusPill } from "@/components/ui";
 import { markPaid, sendInvoice } from "@/server/actions";
+import { sendPayText } from "@/server/books-actions";
+import { preferAch } from "@/lib/collections";
 
 export default async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
   const { workspace } = await requireWorkspace();
@@ -24,7 +26,7 @@ export default async function InvoiceDetail({ params }: { params: Promise<{ id: 
         eyebrow={invoice.number}
         title={invoice.client.name}
         lede={`Issued ${formatDate(invoice.issueDate)} · Due ${formatDate(invoice.dueDate)}`}
-        action={<StatusPill status={snap.status} />}
+        action={<div className="flex items-center gap-3"><form action={async () => { "use server"; await sendPayText(invoice.id); }}><button className="h-11 rounded-[10px] border border-cream-300 bg-white px-4 text-[14px]" type="submit">Text a pay link</button></form><StatusPill status={snap.status} /></div>}
       />
       <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
         <div className="rounded-[10px] border border-cream-200 bg-white">
@@ -56,6 +58,7 @@ export default async function InvoiceDetail({ params }: { params: Promise<{ id: 
             </form>
           ) : null}
           <p className="break-all text-[12px] text-mute">{link}</p>
+          {preferAch(snap.balanceCents) ? <p className="mt-2 text-[13px] text-secondary">This invoice defaults to bank transfer.</p> : null}
         </aside>
       </div>
       <h2 className="mt-10 text-[18px] font-semibold">Payments</h2>

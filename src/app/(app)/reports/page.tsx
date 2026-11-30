@@ -4,6 +4,7 @@ import { money } from "@/lib/format";
 import { invoiceSnapshot } from "@/lib/invoice-math";
 import { summarizeAging, AGING_BUCKETS } from "@/lib/aging";
 import { jobMargin } from "@/lib/construction";
+import { jobWip } from "@/lib/wip";
 import { PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Reports" };
@@ -14,7 +15,7 @@ export default async function ReportsPage() {
     prisma.invoice.findMany({ where: { workspaceId: workspace.id, status: { not: "VOID" } }, include: { lines: true, payments: true, client: true } }),
     prisma.expense.findMany({ where: { workspaceId: workspace.id } }),
     prisma.vendorBill.findMany({ where: { workspaceId: workspace.id }, include: { vendor: true, job: true } }),
-    prisma.job.findMany({ where: { workspaceId: workspace.id }, include: { sovLines: true, expenses: true, bills: true, changeOrders: true, client: true } }),
+    prisma.job.findMany({ where: { workspaceId: workspace.id }, include: { sovLines: true, expenses: true, bills: true, changeOrders: true, client: true, draws: { include: { lines: true } }, invoices: { include: { lines: true, payments: true } } } }),
     prisma.payment.findMany({ where: { workspaceId: workspace.id, status: "SUCCEEDED" } }),
   ]);
   const snaps = invoices.map((invoice) => invoiceSnapshot(invoice));
@@ -50,16 +51,28 @@ export default async function ReportsPage() {
           <li key={bucket} className="flex justify-between"><span>{bucket}</span><span className="num">{money(aging[bucket])}</span></li>
         ))}
       </ul>
-      <h2 className="mt-8 text-[18px] font-semibold">Job profitability</h2>
+      <h2 className="mt-8 text-[18px] font-semibold">Job P&amp;L and WIP</h2>
       <table className="mt-3 w-full text-left text-[14px]">
+        <thead className="text-[12px] uppercase tracking-[0.06em] text-mute"><tr><th className="py-2 text-left font-medium">Job</th><th className="py-2 text-right font-medium">Earned</th><th className="py-2 text-right font-medium">Overbilled</th><th className="py-2 text-right font-medium">Underbilled</th><th className="py-2 text-right font-medium">Margin</th></tr></thead>
         <tbody>
           {jobs.map((job) => {
             const contract = job.sovLines.reduce((sum, line) => sum + line.scheduledCents, 0);
             const actual = job.expenses.reduce((sum, expense) => sum + expense.amountCents, 0) + job.bills.reduce((sum, bill) => sum + bill.amountCents, 0);
-            const margin = jobMargin(contract, actual);
+            const margin = jobMargin(contract || job.budgetCents, actual);
+            const wip = jobWip({
+              lines: job.sovLines.map((line) => {
+                const latest = [...job.draws].reverse().flatMap((draw) => draw.lines).find((item) => item.sovLineId === line.id);
+                return { scheduledCents: line.scheduledCents, percentCompleteBps: latest?.percentCompleteBps ?? 0 };
+              }),
+              billedCents: job.invoices.reduce((sum, invoice) => sum + invoice.lines.reduce((inner, line) => inner + line.unitAmountCents, 0), 0),
+              costCents: actual,
+            });
             return (
               <tr key={job.id} className="border-t border-cream-200">
                 <td className="py-2">{job.number} {job.name}</td>
+                <td className="num py-2 text-right">{money(wip.earnedCents)}</td>
+                <td className="num py-2 text-right">{money(wip.overBilledCents)}</td>
+                <td className="num py-2 text-right">{money(wip.underBilledCents)}</td>
                 <td className="num py-2 text-right">{money(margin.marginCents)}</td>
               </tr>
             );

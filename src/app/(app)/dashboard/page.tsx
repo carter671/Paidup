@@ -24,7 +24,7 @@ export default async function DashboardPage() {
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const salesStart = new Date(now.getTime() - 90 * 86400000);
-  const [invoices, payments, activities, accounts, openEstimates, activeJobs] = await Promise.all([
+  const [invoices, payments, activities, accounts, openEstimates, activeJobs, unreconciled, collectionDrafts, armedClients] = await Promise.all([
     prisma.invoice.findMany({
       where: { workspaceId: workspace.id, status: { not: "VOID" } },
       include: { lines: true, payments: true, client: true },
@@ -34,6 +34,9 @@ export default async function DashboardPage() {
     prisma.bankAccount.findMany({ where: { workspaceId: workspace.id } }),
     prisma.estimate.count({ where: { workspaceId: workspace.id, status: { in: ["SENT", "VIEWED"] } } }),
     prisma.job.count({ where: { workspaceId: workspace.id, status: "ACTIVE" } }),
+    prisma.bankTransaction.count({ where: { workspaceId: workspace.id, reconciled: false } }),
+    prisma.collectionTouch.count({ where: { workspaceId: workspace.id, status: "DRAFT" } }),
+    prisma.client.count({ where: { workspaceId: workspace.id, collectionsArmed: true } }),
   ]);
   const snaps = invoices.map((invoice) => ({ invoice, snap: invoiceSnapshot(invoice, now) }));
   const figures = dashboardFigures(
@@ -77,6 +80,20 @@ export default async function DashboardPage() {
           </form>
         }
       />
+      <div className="mb-6 grid gap-4 md:grid-cols-5">
+        {[
+          ["Coming in this week", money(figures.open.filter((row) => row.daysPastDue <= 0 && row.dueDate.getTime() < now.getTime() + 7 * 86400000).reduce((sum, row) => sum + row.balanceCents, 0))],
+          ["Overdue", money(figures.overdueCents)],
+          ["Days to get paid", String(dso)],
+          ["Collections", collectionDrafts > 0 ? `${collectionDrafts} to approve` : armedClients > 0 ? "Running" : "Not started"],
+          ["Books", unreconciled === 0 ? "Reconciled" : `${unreconciled} unreconciled`],
+        ].map(([label, value]) => (
+          <Card key={label} className="p-4">
+            <p className="text-[13px] text-mute">{label}</p>
+            <p className="num mt-1 text-[22px] font-semibold">{value}</p>
+          </Card>
+        ))}
+      </div>
       <Card className="mb-6 p-6">
         <p className="text-[12px] uppercase tracking-[0.06em] text-mute">Morning brief</p>
         <p className="mt-3 max-w-[720px] whitespace-pre-wrap text-[16px] leading-6">{morningBrief(workspace.name, figures)}</p>

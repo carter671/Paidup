@@ -298,15 +298,17 @@ export async function saveReminderSteps(enabled: boolean, days: string) {
   return { ok: true };
 }
 
-export async function inviteTeammate(email: string, roleName: "ADMIN" | "MEMBER") {
+export async function inviteTeammate(email: string, roleName: "ADMIN" | "MEMBER" | "ACCOUNTANT") {
   const { workspace, billing, role, session } = await requireWorkspace();
   assertRole(role, ["OWNER", "ADMIN"]);
-  const members = await prisma.membership.count({ where: { workspaceId: workspace.id } });
-  const pending = await prisma.invite.count({
-    where: { workspaceId: workspace.id, acceptedAt: null, expiresAt: { gt: new Date() } },
-  });
-  if (members + pending >= seatLimit(snapshot(billing))) {
-    return { error: "Seat limit reached. Add the extra seats add-on." };
+  if (roleName !== "ACCOUNTANT") {
+    const members = await prisma.membership.count({ where: { workspaceId: workspace.id, role: { not: "ACCOUNTANT" } } });
+    const pending = await prisma.invite.count({
+      where: { workspaceId: workspace.id, acceptedAt: null, expiresAt: { gt: new Date() }, role: { not: "ACCOUNTANT" } },
+    });
+    if (members + pending >= seatLimit(snapshot(billing))) {
+      return { error: "Seat limit reached. Add the extra seats add-on." };
+    }
   }
   const token = randomToken(16);
   const expiresAt = new Date(Date.now() + 14 * 86400000);

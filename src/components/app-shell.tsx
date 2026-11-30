@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, BookOpen, ClipboardList, CreditCard, FileText, HardHat, LayoutDashboard, LogOut, PieChart, Plug, Settings, Users } from "lucide-react";
+import { Activity, BookOpen, ClipboardList, CreditCard, FileText, HardHat, LayoutDashboard, LogOut, MessageSquare, PieChart, Plug, Scale, Settings, Users } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { signOutAction } from "@/server/sign-out";
 import { cn } from "@/lib/cn";
@@ -11,6 +11,8 @@ const links = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/estimates", label: "Estimates", icon: ClipboardList },
   { href: "/invoices", label: "Invoices", icon: FileText },
+  { href: "/collections", label: "Collections", icon: MessageSquare },
+  { href: "/liens", label: "Liens", icon: Scale },
   { href: "/jobs", label: "Jobs", icon: HardHat },
   { href: "/clients", label: "Clients", icon: Users },
   { href: "/reports", label: "Reports", icon: PieChart },

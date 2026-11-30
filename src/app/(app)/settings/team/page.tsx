@@ -15,13 +15,15 @@ export default async function TeamPage() {
   ]);
   return (
     <div>
-      <PageHeader title="Team" lede={`${members.length} of ${seatLimit(snap)} seats used, including pending invites toward the cap when you send one.`} />
+      <PageHeader title="Team" lede={`${members.filter((member) => member.role !== "ACCOUNTANT").length} of ${seatLimit(snap)} seats used. Accountant seats are free.`} />
       <form action={async (formData) => {
         "use server";
-        await inviteTeammate(String(formData.get("email") || ""), (formData.get("role") === "ADMIN" ? "ADMIN" : "MEMBER"));
+        const picked = String(formData.get("role") || "MEMBER");
+        const roleName = picked === "ADMIN" || picked === "ACCOUNTANT" ? picked : "MEMBER";
+        await inviteTeammate(String(formData.get("email") || ""), roleName);
       }} className="mb-6 flex flex-wrap gap-2">
         <input name="email" type="email" required placeholder="Email" className="h-11 rounded-[6px] border border-cream-300 px-3" />
-        <select name="role" className="select-chevron h-11 appearance-none rounded-[10px] border border-cream-300 bg-white pr-10 pl-3"><option value="MEMBER">Member</option><option value="ADMIN">Admin</option></select>
+        <select name="role" className="select-chevron h-11 appearance-none rounded-[10px] border border-cream-300 bg-white pr-10 pl-3"><option value="MEMBER">Member</option><option value="ADMIN">Admin</option><option value="ACCOUNTANT">Accountant, free</option></select>
         <button className="h-11 rounded-[10px] bg-green-600 px-4 text-white" type="submit">Send invite</button>
       </form>
       <ul className="divide-y divide-cream-200 border-y border-cream-200 bg-white">

@@ -565,6 +565,39 @@ export const qboProvider: AccountingProvider = {
       });
       invoiceCount += 1;
     }
+    const accounts = await qboQuery<{ Id: string; Name: string; AcctNum?: string; AccountType?: string }>(
+      token,
+      realmId,
+      "select * from Account maxresults 200",
+    );
+    for (const account of accounts) {
+      const code = account.AcctNum || `QB-${account.Id}`;
+      const kind = account.AccountType || "";
+      const type = /payable|liability|credit/i.test(kind)
+        ? "LIABILITY"
+        : /equity/i.test(kind)
+          ? "EQUITY"
+          : /income|revenue/i.test(kind)
+            ? "INCOME"
+            : /expense|cost/i.test(kind)
+              ? "EXPENSE"
+              : "ASSET";
+      await prisma.ledgerAccount.upsert({
+        where: { workspaceId_code: { workspaceId, code } },
+        create: { workspaceId, code, name: account.Name, type },
+        update: { name: account.Name },
+      });
+    }
+    const items = await qboQuery<{ Id: string; Name: string; UnitPrice?: number }>(token, realmId, "select * from Item maxresults 200");
+    let itemCount = 0;
+    for (const item of items) {
+      const existing = await prisma.catalogItem.findFirst({ where: { workspaceId, name: item.Name } });
+      if (existing) continue;
+      await prisma.catalogItem.create({
+        data: { workspaceId, name: item.Name, unit: "each", unitAmountCents: Math.round((item.UnitPrice || 0) * 100), category: "Imported" },
+      });
+      itemCount += 1;
+    }
     await prisma.integrationConnection.update({
       where: { id: connectionId },
       data: { lastSyncAt: new Date(), lastError: null, status: "CONNECTED" },
@@ -576,7 +609,7 @@ export const qboProvider: AccountingProvider = {
         provider: "qbo",
         action: "import",
         status: "ok",
-        message: `Imported ${clients} customers and ${invoiceCount} invoices from QuickBooks.`,
+        message: `Imported ${clients} customers, ${invoiceCount} invoices, ${accounts.length} accounts, and ${itemCount} items from QuickBooks.`,
       },
     });
     return { clients, invoices: invoiceCount, payments: 0 };

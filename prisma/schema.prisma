@@ -70,6 +70,7 @@ enum Role {
   OWNER
   ADMIN
   MEMBER
+  ACCOUNTANT
 }
 
 model Workspace {
@@ -90,6 +91,10 @@ model Workspace {
   templateId        String?
   depositBps        Int      @default(0)
   onboarded         Boolean  @default(false)
+  booksMode         String   @default("standalone")
+  booksLockedThrough DateTime?
+  projectState      String   @default("OH")
+  nextJournalNumber Int      @default(1000)
   demo              Boolean  @default(false)
   stripeAccountId   String?
   chargesEnabled    Boolean  @default(false)
@@ -127,6 +132,10 @@ model Workspace {
   vendors        Vendor[]
   bills          VendorBill[]
   rentals        Rental[]
+  journals       JournalEntry[]
+  matchRules     MatchRule[]
+  collectionTouches CollectionTouch[]
+  smsLogs        SmsLog[]
 }
 
 model Membership {
@@ -173,6 +182,10 @@ model Client {
   externalSource   String?
   externalId       String?
   portalToken      String?   @unique
+  partyType        String    @default("homeowner")
+  collectionsArmed Boolean   @default(false)
+  promiseOn        DateTime?
+  promiseCents     Int?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
   workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -225,6 +238,7 @@ model Invoice {
   externalId       String?
   jobId            String?
   kind             String         @default("standard")
+  retainageHeldCents Int        @default(0)
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
   workspace        Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -234,6 +248,7 @@ model Invoice {
   lines            InvoiceLine[]
   payments         Payment[]
   reminders        ReminderTouch[]
+  collectionTouches CollectionTouch[]
 
   @@unique([workspaceId, number])
   @@index([workspaceId, status])
@@ -343,6 +358,7 @@ model LedgerAccount {
   type        AccountType
   workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   txns        BankTransaction[]
+  journalLines JournalLine[]
 
   @@unique([workspaceId, code])
 }
@@ -387,6 +403,7 @@ model BankTransaction {
   status           TxnStatus   @default(UNREVIEWED)
   matchedInvoiceId String?
   matchConfidence  Int?
+  reconciled       Boolean     @default(false)
   createdAt        DateTime    @default(now())
   workspace        Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   bankAccount      BankAccount? @relation(fields: [bankAccountId], references: [id])
@@ -657,6 +674,7 @@ model Job {
   status        JobStatus @default(ACTIVE)
   budgetCents   Int       @default(0)
   retainageBps  Int       @default(1000)
+  lastWorkOn    DateTime?
   createdAt     DateTime  @default(now())
   workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   client        Client    @relation(fields: [clientId], references: [id])
@@ -807,6 +825,7 @@ model VendorBill {
   dueDate     DateTime
   status      BillStatus @default(OPEN)
   memo        String?
+  retainageHeldCents Int @default(0)
   workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   vendor      Vendor     @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   job         Job?       @relation(fields: [jobId], references: [id])
@@ -833,4 +852,73 @@ model Rental {
   invoiceId           String?
   workspace           Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   job                 Job?      @relation(fields: [jobId], references: [id])
+}
+
+model JournalEntry {
+  id          String        @id @default(cuid())
+  workspaceId String
+  number      String
+  entryDate   DateTime
+  memo        String
+  source      String        @default("manual")
+  sourceId    String?
+  createdAt   DateTime      @default(now())
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  lines       JournalLine[]
+
+  @@unique([workspaceId, number])
+  @@index([workspaceId, entryDate])
+}
+
+model JournalLine {
+  id          String        @id @default(cuid())
+  entryId     String
+  accountId   String
+  debitCents  Int           @default(0)
+  creditCents Int           @default(0)
+  jobId       String?
+  entry       JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account     LedgerAccount @relation(fields: [accountId], references: [id])
+
+  @@index([entryId])
+  @@index([accountId])
+}
+
+model MatchRule {
+  id          String    @id @default(cuid())
+  workspaceId String
+  contains    String
+  accountCode String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+model CollectionTouch {
+  id          String    @id @default(cuid())
+  workspaceId String
+  invoiceId   String
+  clientId    String
+  day         Int
+  channel     String
+  status      String    @default("DRAFT")
+  subject     String?
+  body        String
+  createdAt   DateTime  @default(now())
+  sentAt      DateTime?
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invoice     Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@unique([invoiceId, day, channel])
+  @@index([workspaceId, status])
+}
+
+model SmsLog {
+  id          String    @id @default(cuid())
+  workspaceId String?
+  to          String
+  body        String
+  status      String
+  createdAt   DateTime  @default(now())
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 }

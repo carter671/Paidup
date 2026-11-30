@@ -11,6 +11,7 @@ import { randomToken } from "@/lib/ids";
 import { mergeProvider, qboProvider, syncPlaidConnection } from "@/lib/integrations";
 import { hasAddon, type BillingSnapshot } from "@/lib/features";
 import { billClosedRentals } from "@/lib/rentals";
+import { runCollections } from "@/lib/collections-run";
 
 async function runNamed(name: string, fn: () => Promise<string>) {
   const run = await prisma.jobRun.create({ data: { name, status: "running" } });
@@ -351,9 +352,16 @@ export async function runRentalJob() {
   });
 }
 
+export async function runCollectionsJob() {
+  return runNamed("collections", async () => {
+    const result = await runCollections();
+    return `Collections drafted ${result.drafted} and sent ${result.sent}.`;
+  });
+}
+
 export async function runAllJobs() {
   const results = [];
-  for (const job of [runOverdueJob, runReminderJob, runCategorizeJob, runRecurringJob, runLateFeeJob, runSyncJob, runBriefJob, runTrialExpiryJob, runRentalJob]) {
+  for (const job of [runOverdueJob, runReminderJob, runCategorizeJob, runRecurringJob, runLateFeeJob, runSyncJob, runBriefJob, runTrialExpiryJob, runRentalJob, runCollectionsJob]) {
     results.push(await job());
   }
   return results;

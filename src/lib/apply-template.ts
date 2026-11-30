@@ -1,17 +1,8 @@
-import type { AccountType } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { chartFor } from "@/lib/coa";
 import { templateById } from "@/lib/templates";
 
-const TYPE_BY_CODE: Record<string, AccountType> = {
-  "5000": "EXPENSE",
-  "5100": "EXPENSE",
-  "5200": "EXPENSE",
-  "5300": "EXPENSE",
-  "5500": "EXPENSE",
-  "5600": "EXPENSE",
-};
-
-export async function applyIndustryTemplate(workspaceId: string, templateId: string) {
+export async function applyIndustryTemplate(workspaceId: string, templateId: string, options?: { onboarded?: boolean }) {
   const template = templateById(templateId);
   await prisma.catalogItem.deleteMany({ where: { workspaceId } });
   await prisma.workspace.update({
@@ -22,7 +13,7 @@ export async function applyIndustryTemplate(workspaceId: string, templateId: str
       paymentTermsDays: template.paymentTermsDays,
       depositBps: template.depositBps,
       defaultTaxBps: template.taxBps,
-      onboarded: true,
+      onboarded: options?.onboarded !== false,
     },
   });
   await prisma.reminderConfig.upsert({
@@ -51,15 +42,17 @@ export async function applyIndustryTemplate(workspaceId: string, templateId: str
       category: line.category,
     })),
   });
+  for (const account of chartFor(template.id)) {
+    await prisma.ledgerAccount.upsert({
+      where: { workspaceId_code: { workspaceId, code: account.code } },
+      create: { workspaceId, code: account.code, name: account.name, type: account.type },
+      update: { name: account.name, type: account.type },
+    });
+  }
   for (const account of template.expenseMap) {
     await prisma.ledgerAccount.upsert({
       where: { workspaceId_code: { workspaceId, code: account.code } },
-      create: {
-        workspaceId,
-        code: account.code,
-        name: account.name,
-        type: TYPE_BY_CODE[account.code] ?? "EXPENSE",
-      },
+      create: { workspaceId, code: account.code, name: account.name, type: "EXPENSE" },
       update: { name: account.name },
     });
   }

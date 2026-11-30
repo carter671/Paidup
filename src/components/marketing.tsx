@@ -37,11 +37,13 @@ export function MarketingHome() {
         <section className="mx-auto grid max-w-[1200px] items-center gap-16 px-6 py-24 md:grid-cols-[1.1fr_0.9fr] md:py-32">
           <div>
             <h1 className="max-w-[640px] text-[44px] leading-[50px] font-extrabold md:text-[64px] md:leading-[68px]">
-              Get paid without chasing it.
+              Get paid faster and keep clean books — built for contractors.
             </h1>
-            <p className="mt-6 max-w-[560px] text-[18px] leading-[28px] text-secondary">
-              Invoices, payments and follow-ups on autopilot for contractors and service businesses.
-            </p>
+            <ul className="mt-6 max-w-[560px] space-y-3 text-[18px] leading-[28px] text-secondary">
+              <li>Draws, retainage, change orders, and lien waivers are built in, not bolted on.</li>
+              <li>PaidUp chases late invoices by text and email, so you don&apos;t have to.</li>
+              <li>Your books stay reconciled and ready for your accountant, whether you use them in PaidUp or alongside QuickBooks.</li>
+            </ul>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/signup" className="inline-flex h-12 items-center rounded-[10px] bg-green-600 px-5 text-[15px] font-medium text-white hover:bg-green-700">
                 Start free trial
@@ -57,7 +59,7 @@ export function MarketingHome() {
 
         <section className="border-y border-cream-200">
           <p className="mx-auto max-w-[1200px] px-6 py-6 text-[15px] text-secondary">
-            Built for plumbers, electricians, HVAC, landscapers, remodelers.
+            Built for subcontractors, small GCs, remodelers, and dumpster roll-off.
           </p>
         </section>
 
@@ -154,6 +156,39 @@ export function MarketingHome() {
           </div>
         </section>
 
+        <section className="border-t border-cream-200">
+          <div className="mx-auto max-w-[1200px] px-6 py-24">
+            <h2 className="text-[32px] leading-[38px] font-bold">Dumpster and roll-off</h2>
+            <p className="mt-4 max-w-[640px] text-[18px] leading-[28px] text-secondary">
+              A 10, 15, 20, 30, or 40-yard can is a flat rate for a set number of days and tons. Extra days and the scale ticket bill themselves when the can is picked up. Tires and mattresses are their own fees. Payment is due on delivery.
+            </p>
+          </div>
+        </section>
+        <section className="border-t border-cream-200 bg-white">
+          <div className="mx-auto max-w-[1200px] px-6 py-24">
+            <h2 className="text-[32px] leading-[38px] font-bold">Next to QuickBooks</h2>
+            <p className="mt-4 max-w-[720px] text-secondary">Published prices, checked November 30, 2026. PaidUp stays one plan. Nothing here is a guess about a vendor that does not publish a price.</p>
+            <div className="mt-8 overflow-hidden border border-cream-200">
+              <div className="grid grid-cols-2 text-[12px] uppercase tracking-[0.06em] text-mute">
+                <p className="px-5 py-3">QuickBooks Online</p>
+                <p className="border-l border-cream-200 px-5 py-3">PaidUp</p>
+              </div>
+              {[
+                ["Simple Start $38, Essentials $85, Plus $140, Advanced $340 a month. Intuit's pricing page.", "$199 a month, 7-day trial, setup fee on the first paid invoice."],
+                ["AIA-style progress invoices, WIP, and change orders are on Advanced at $340. Intuit's Advanced page for subcontractors.", "Draws, retainage, change orders, and lien waivers are in the plan."],
+                ["Retainage, a schedule of values, and G702/G703 are listed as beta in Intuit Enterprise Suite.", "G702/G703-style output and retainage receivable and payable are in the plan."],
+                ["Invoice card 2.99%, ACH 1%. QuickBooks Payments rates page.", "Pay links default to bank transfer at $2,500 and up. Stripe's published ACH rate is 0.8% capped at $5."],
+                ["Collections are basic reminders.", "Email and text sequences. You approve the first send, then it runs."],
+              ].map(([left, right]) => (
+                <div key={left} className="grid grid-cols-2 border-t border-cream-200">
+                  <p className="px-5 py-4 text-[15px] text-secondary">{left}</p>
+                  <p className="border-l border-cream-200 px-5 py-4 text-[15px]">{right}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-[13px] text-mute">Sources: quickbooks.intuit.com/pricing, the August 2026 Intuit price-change note, QuickBooks Payments rates, and stripe.com/pricing.</p>
+          </div>
+        </section>
         <PricingBlock />
 
         <section id="faq" className="border-t border-cream-200">

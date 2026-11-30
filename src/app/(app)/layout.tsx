@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { session, workspace, billing, role } = await requireWorkspace();
   const path = (await headers()).get("x-pathname") || "";
-  if (!workspace.onboarded && path !== "/onboarding") redirect("/onboarding");
+  if (!workspace.onboarded && !path.startsWith("/onboarding")) redirect("/onboarding");
   const snap = billing
     ? { status: billing.status, trialEndsAt: billing.trialEndsAt, addons: billing.addons, seatQty: billing.seatQty }
     : null;

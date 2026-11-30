@@ -204,6 +204,7 @@ async function seedOtherShops(prisma: PrismaClient, ownerId: string) {
     include: { clients: true },
   });
   await applyIndustryTemplate(roll.id, "dumpster");
+  await prisma.workspace.update({ where: { id: roll.id }, data: { booksMode: "alongside", projectState: "OH" } });
   const client = roll.clients[0];
   const job = await prisma.job.create({
     data: {

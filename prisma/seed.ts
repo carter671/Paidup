@@ -330,6 +330,61 @@ async function main() {
 
   await seedConstruction(prisma, cole.id, workspace.id, byName["Maple Ridge Homes"].id);
 
+  await prisma.workspace.update({ where: { id: workspace.id }, data: { projectState: "OH", booksMode: "standalone" } });
+  await prisma.job.updateMany({ where: { workspaceId: workspace.id, number: "JOB-118" }, data: { lastWorkOn: addDays(now, -60) } });
+  await prisma.invoice.updateMany({ where: { workspaceId: workspace.id, number: "INV-1062" }, data: { retainageHeldCents: 39000 } });
+  await prisma.vendorBill.updateMany({ where: { workspaceId: workspace.id, number: "OD-331" }, data: { retainageHeldCents: 24000 } });
+  const late = await prisma.invoice.findFirst({ where: { workspaceId: workspace.id, number: "INV-1047" } });
+  if (late) {
+    await prisma.collectionTouch.create({
+      data: {
+        workspaceId: workspace.id,
+        invoiceId: late.id,
+        clientId: late.clientId,
+        day: 3,
+        channel: "email",
+        status: "DRAFT",
+        subject: "Invoice INV-1047 is past due",
+        body: "Hi Harbor Roofing,\n\nINV-1047 is still open. The pay link is on the invoice. If a check is already out, tell us the date and we'll pause the sequence.",
+      },
+    });
+  }
+  await prisma.matchRule.create({ data: { workspaceId: workspace.id, contains: "shell", accountCode: "5200" } });
+  const bank = await prisma.bankAccount.findFirst({ where: { workspaceId: workspace.id } });
+  await prisma.bankTransaction.create({
+    data: {
+      workspaceId: workspace.id,
+      bankAccountId: bank?.id,
+      postedOn: addDays(now, -2),
+      description: "Shell fuel",
+      amountCents: -6400,
+      source: "csv",
+      status: "UNREVIEWED",
+      reconciled: false,
+    },
+  });
+  const cash = await prisma.ledgerAccount.findFirst({ where: { workspaceId: workspace.id, code: "1000" } });
+  const equity = await prisma.ledgerAccount.findFirst({ where: { workspaceId: workspace.id, code: "3000" } });
+  if (cash && equity) {
+    await prisma.journalEntry.create({
+      data: {
+        workspaceId: workspace.id,
+        number: "JE-1001",
+        entryDate: now,
+        memo: "Opening cash",
+        source: "manual",
+        lines: {
+          create: [
+            { accountId: cash.id, debitCents: 1845000, creditCents: 0 },
+            { accountId: equity.id, debitCents: 0, creditCents: 1845000 },
+          ],
+        },
+      },
+    });
+  }
+  const morgan = await user("morgan@northfield.example", "Morgan Hale", "Demo-paid1");
+  await prisma.membership.create({ data: { userId: morgan.id, workspaceId: workspace.id, role: "ACCOUNTANT" } });
+
   console.log("Seeded Northfield Contracting, Pine Roofing, and Harbor Roll-Off.");
   console.log("Owner cole@northfield.example / Demo-paid1");
   console.log("Member alex@northfield.example / Demo-paid1");

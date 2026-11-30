@@ -58,7 +58,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
           </div>
         ))}
       </div>
-      <p className="mb-6 text-[14px] text-secondary">Retainage held on draws so far: <span className="num font-medium text-ink">{money(retainageHeld)}</span>. Approved changes: <span className="num">{money(approvedChanges)}</span>.</p>
+      <p className="mb-6 text-[14px] text-secondary">Retainage held on draws so far: <span className="num font-medium text-ink">{money(retainageHeld)}</span>. Approved changes: <span className="num">{money(approvedChanges)}</span>. <Link href={`/api/jobs/${job.id}/g702`} className="underline-offset-4 hover:underline">G702/G703 PDF</Link></p>
 
       <h2 className="text-[18px] font-semibold">Schedule of values</h2>
       <form action={async (formData) => { "use server"; await createDraw(job.id, formData); }} className="mt-3 overflow-hidden rounded-[10px] border border-cream-200 bg-white">

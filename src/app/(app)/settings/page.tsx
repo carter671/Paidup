@@ -7,6 +7,8 @@ export const metadata = { title: "Settings" };
 
 const links = [
   ["/settings/business", "Business type", "Price book, terms, and categories"],
+  ["/migrate", "Import QuickBooks or Xero", "Customers, items, open invoices, and balances"],
+  ["/books", "Books", "Journal, bank rec, and period lock"],
   ["/settings/account", "Account", "Name, email, password"],
   ["/settings/team", "Team", "Invites and roles"],
   ["/settings/reminders", "Reminders", "The overdue sequence"],

@@ -6,6 +6,7 @@ import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-
 import { Button } from "@/components/ui";
 import { money } from "@/lib/format";
 import { createPayIntent, recordTestPayment } from "@/server/actions";
+import { preferAch, processingFeeNote } from "@/lib/collections";
 
 export function PayForm({
   token,
@@ -28,7 +29,7 @@ export function PayForm({
   email: string;
   phone: string | null;
 }) {
-  const [method, setMethod] = useState<"CARD" | "ACH">("CARD");
+  const [method, setMethod] = useState<"CARD" | "ACH">(preferAch(balanceCents) ? "ACH" : "CARD");
   const [amount, setAmount] = useState(formatAmount(suggestedCents / 100));
   const [secret, setSecret] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -70,6 +71,7 @@ export function PayForm({
         </span>
       </label>
       <p className="text-[13px] text-mute">Balance {money(balanceCents)}. You can pay part of it.</p>
+      <p className="text-[13px] text-secondary">{processingFeeNote(balanceCents)}</p>
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="Payment method">
         {(["CARD", "ACH"] as const).map((option) => (
           <button

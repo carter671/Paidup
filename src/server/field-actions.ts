@@ -11,12 +11,12 @@ import { invoiceTotals } from "@/lib/money";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-export async function chooseTemplate(templateId: string) {
+export async function chooseTemplate(templateId: string, next: "onboarding" | "dashboard" = "dashboard") {
   const { workspace } = await requireWorkspace();
-  await applyIndustryTemplate(workspace.id, templateId);
+  await applyIndustryTemplate(workspace.id, templateId, { onboarded: next === "dashboard" });
   revalidatePath("/settings");
   revalidatePath("/onboarding");
-  redirect("/dashboard");
+  redirect(next === "onboarding" ? "/onboarding/books" : "/dashboard");
 }
 
 export async function createEstimate(formData: FormData) {
