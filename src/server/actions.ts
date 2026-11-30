@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { sentence } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -167,7 +168,7 @@ export async function sendInvoice(id: string) {
     data: {
       workspaceId: workspace.id,
       type: "invoice.sent",
-      message: `Sent ${invoice.number} to ${invoice.client.name}.`,
+      message: sentence(`Sent ${invoice.number} to ${invoice.client.name}`),
       entityType: "invoice",
       entityId: invoice.id,
     },

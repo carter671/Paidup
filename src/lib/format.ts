@@ -52,3 +52,9 @@ export function slugify(value: string): string {
   return base || "workspace";
 }
 
+
+/** Ends a sentence with one period, even when the last word already ends in one ("Harbor Roofing Co."). */
+export function sentence(text: string): string {
+  const trimmed = text.trim().replace(/\.{2,}$/, ".");
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}

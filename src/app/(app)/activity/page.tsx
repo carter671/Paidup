@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { requireWorkspace } from "@/lib/tenant";
-import { formatDate } from "@/lib/format";
+import { formatDate, sentence } from "@/lib/format";
 import { PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Activity" };
@@ -20,7 +20,7 @@ export default async function ActivityPage() {
         <section>
           <h2 className="text-[18px] font-semibold">Workspace</h2>
           <ul className="mt-3 space-y-3 text-[14px]">
-            {activity.map((item) => <li key={item.id}><p>{item.message}</p><p className="text-[12px] text-mute">{formatDate(item.createdAt)}</p></li>)}
+            {activity.map((item) => <li key={item.id}><p>{sentence(item.message)}</p><p className="text-[12px] text-mute">{formatDate(item.createdAt)}</p></li>)}
           </ul>
         </section>
         <section>

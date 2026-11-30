@@ -6,7 +6,7 @@ import { invoiceSnapshot } from "@/lib/invoice-math";
 import { complete } from "@/lib/llm";
 import { daysPastDue } from "@/lib/money";
 import { nextReminder, reminderFallback, type ReminderStep } from "@/lib/reminders";
-import { addMonths } from "@/lib/format";
+import { addMonths, sentence } from "@/lib/format";
 import { randomToken } from "@/lib/ids";
 import { mergeProvider, qboProvider, syncPlaidConnection } from "@/lib/integrations";
 import { hasAddon, type BillingSnapshot } from "@/lib/features";
@@ -104,7 +104,7 @@ export async function runReminderJob() {
         data: {
           workspaceId: invoice.workspaceId,
           type: "reminder.sent",
-          message: `Day ${step.day} reminder on ${invoice.number} to ${invoice.client.name}.`,
+          message: sentence(`Day ${step.day} reminder on ${invoice.number} to ${invoice.client.name}`),
           entityType: "invoice",
           entityId: invoice.id,
         },

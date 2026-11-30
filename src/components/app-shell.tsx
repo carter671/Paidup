@@ -93,7 +93,7 @@ export function AppShell({
           <header className="flex h-16 items-center justify-between border-b border-cream-200 bg-white px-6">
             <div>
               <p className="text-[14px] font-medium">{workspace}</p>
-              <p className="text-[12px] text-mute">{role.toLowerCase()}</p>
+              <p className="text-[12px] text-mute">{role.charAt(0) + role.slice(1).toLowerCase()}</p>
             </div>
             {demo ? <span className="rounded-full bg-cream-100 px-2 py-1 text-[12px] text-secondary">Demo data</span> : null}
           </header>

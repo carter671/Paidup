@@ -6,7 +6,7 @@ import { dashboardFigures, morningBrief } from "@/lib/dashboard";
 import { AGING_BUCKETS } from "@/lib/aging";
 import { daysSalesOutstanding } from "@/lib/aging";
 import { cashForecast } from "@/lib/forecast";
-import { money, formatDate } from "@/lib/format";
+import { money, formatDate, sentence } from "@/lib/format";
 import { Card, PageHeader, StatusPill } from "@/components/ui";
 import { sendRemindersNow } from "@/server/actions";
 
@@ -178,7 +178,7 @@ export default async function DashboardPage() {
             <ul className="mt-3 space-y-3 text-[14px]">
               {activities.map((item) => (
                 <li key={item.id}>
-                  <p>{item.message}</p>
+                  <p>{sentence(item.message)}</p>
                   <p className="text-[12px] text-mute">{formatDate(item.createdAt)}</p>
                 </li>
               ))}

@@ -295,3 +295,12 @@ describe("forecast, imports, matching, limits", () => {
     expect(decryptSecret(sealed)).toBe("access-sandbox-token");
   });
 });
+
+describe("sentence", () => {
+  it("adds one period, never two", async () => {
+    const { sentence } = await import("../src/lib/format");
+    expect(sentence("Sent INV-1047 to Harbor Roofing Co.")).toBe("Sent INV-1047 to Harbor Roofing Co.");
+    expect(sentence("Sent INV-1047 to Harbor Roofing Co..")).toBe("Sent INV-1047 to Harbor Roofing Co.");
+    expect(sentence("Sent INV-1058 to Lakeview Plumbing")).toBe("Sent INV-1058 to Lakeview Plumbing.");
+  });
+});
