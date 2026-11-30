@@ -1,14 +1,24 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Activity, BookOpen, CreditCard, FileText, LayoutDashboard, LogOut, Plug, Settings, Users } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { signOutAction } from "@/server/sign-out";
+import { cn } from "@/lib/cn";
 
 const links = [
-  ["/dashboard", "Dashboard"],
-  ["/invoices", "Invoices"],
-  ["/clients", "Clients"],
-  ["/books", "Books"],
-  ["/activity", "Activity"],
-  ["/integrations", "Integrations"],
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/invoices", label: "Invoices", icon: FileText },
+  { href: "/clients", label: "Clients", icon: Users },
+  { href: "/books", label: "Books", icon: BookOpen },
+  { href: "/activity", label: "Activity", icon: Activity },
+  { href: "/integrations", label: "Integrations", icon: Plug },
+];
+
+const account = [
+  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/billing", label: "Upgrade", icon: CreditCard },
 ];
 
 export function AppShell({
@@ -24,25 +34,58 @@ export function AppShell({
   banner?: string | null;
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <div className="grid min-h-screen lg:grid-cols-[220px_1fr]">
-        <aside className="border-b border-cream-200 bg-white lg:border-r lg:border-b-0">
+      <div className="grid min-h-screen lg:grid-cols-[232px_1fr]">
+        <aside className="flex flex-col border-b border-cream-200 bg-white lg:min-h-screen lg:border-r lg:border-b-0">
           <div className="flex h-16 items-center px-5">
             <Link href="/dashboard" aria-label="PaidUp"><Logo height={28} /></Link>
           </div>
-          <nav className="flex gap-1 overflow-x-auto px-3 pb-4 lg:block lg:space-y-1">
-            {links.map(([href, label]) => (
-              <Link key={href} href={href} className="block rounded-[6px] px-3 py-2 text-[14px] text-secondary hover:bg-cream-50 hover:text-ink">
-                {label}
-              </Link>
-            ))}
+          <nav className="flex gap-1 overflow-x-auto px-3 lg:block lg:flex-1 lg:space-y-1">
+            {links.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "relative flex items-center gap-2 rounded-[8px] px-3 py-2 text-[14px]",
+                    active ? "bg-green-50 text-green-700" : "text-secondary hover:bg-cream-50 hover:text-ink",
+                  )}
+                >
+                  {active ? <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-green-700" /> : null}
+                  <Icon size={18} strokeWidth={1.5} />
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
-          <div className="hidden px-3 pb-6 lg:block">
-            <Link href="/settings" className="block rounded-[6px] px-3 py-2 text-[14px] text-secondary hover:bg-cream-50">Settings</Link>
-            <Link href="/billing" className="block rounded-[6px] px-3 py-2 text-[14px] text-secondary hover:bg-cream-50">Upgrade</Link>
+          <div className="mt-4 space-y-1 border-t border-cream-200 px-3 py-4">
+            {account.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "relative flex items-center gap-2 rounded-[8px] px-3 py-2 text-[14px]",
+                    active ? "bg-green-50 text-green-700" : "text-secondary hover:bg-cream-50 hover:text-ink",
+                  )}
+                >
+                  {active ? <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-green-700" /> : null}
+                  <Icon size={18} strokeWidth={1.5} />
+                  {item.label}
+                </Link>
+              );
+            })}
             <form action={signOutAction}>
-              <button className="px-3 py-2 text-left text-[14px] text-secondary hover:text-ink" type="submit">Sign out</button>
+              <button className="flex w-full items-center gap-2 rounded-[8px] px-3 py-2 text-left text-[14px] text-secondary hover:bg-cream-50 hover:text-ink" type="submit">
+                <LogOut size={18} strokeWidth={1.5} />
+                Sign out
+              </button>
             </form>
           </div>
         </aside>

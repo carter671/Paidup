@@ -69,7 +69,7 @@ export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
     <input
       {...props}
       className={cn(
-        "h-11 w-full rounded-[6px] border border-cream-300 bg-white px-3 text-[15px] text-ink outline-none placeholder:text-mute focus:border-ink",
+        "h-11 w-full rounded-[10px] border border-cream-300 bg-white px-3 text-[15px] text-ink outline-none placeholder:text-mute focus:border-ink",
         props.className,
       )}
     />
@@ -81,7 +81,7 @@ export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement
     <textarea
       {...props}
       className={cn(
-        "min-h-28 w-full rounded-[6px] border border-cream-300 bg-white px-3 py-2 text-[15px] text-ink outline-none focus:border-ink",
+        "min-h-28 w-full rounded-[10px] border border-cream-300 bg-white px-3 py-2 text-[15px] text-ink outline-none focus:border-ink",
         props.className,
       )}
     />
@@ -93,7 +93,7 @@ export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
     <select
       {...props}
       className={cn(
-        "h-11 w-full rounded-[6px] border border-cream-300 bg-white px-3 text-[15px] text-ink outline-none focus:border-ink",
+        "h-11 w-full rounded-[10px] border border-cream-300 bg-white px-3 text-[15px] text-ink outline-none focus:border-ink",
         props.className,
       )}
     />
@@ -112,10 +112,12 @@ const STATUS: Record<string, string> = {
   VOID: "bg-cream-100 text-mute",
 };
 
-export function StatusPill({ status }: { status: string }) {
-  const label = status.slice(0, 1) + status.slice(1).toLowerCase();
+export function StatusPill({ status, audience = "app" }: { status: string; audience?: "app" | "client" }) {
+  const pastDue = audience === "client" && status === "OVERDUE";
+  const label = pastDue ? "Past due" : status.slice(0, 1) + status.slice(1).toLowerCase();
+  const tone = pastDue ? STATUS.DUE : STATUS[status] || STATUS.DRAFT;
   return (
-    <span className={cn("inline-flex rounded-full px-2 py-0.5 text-[12px] font-medium leading-4", STATUS[status] || STATUS.DRAFT)}>
+    <span className={cn("inline-flex rounded-full px-2 py-0.5 text-[12px] font-medium leading-4", tone)}>
       {label}
     </span>
   );

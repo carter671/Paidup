@@ -7,6 +7,16 @@ export function money(cents: number, currency = "USD"): string {
   }).format(cents / 100);
 }
 
+export function moneyWhole(cents: number, currency = "USD"): string {
+  const digits = cents % 100 === 0 ? 0 : 2;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(cents / 100);
+}
+
 export function formatDate(value: Date | string): string {
   const date = typeof value === "string" ? new Date(value) : value;
   return new Intl.DateTimeFormat("en-US", {

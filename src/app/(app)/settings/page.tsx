@@ -9,9 +9,10 @@ const links = [
   ["/settings/account", "Account", "Name, email, password"],
   ["/settings/team", "Team", "Invites and roles"],
   ["/settings/reminders", "Reminders", "The overdue sequence"],
-  ["/settings/payments", "Payouts", "Stripe Connect"],
+  ["/settings/payments", "Payouts", "Where client payments land"],
   ["/billing", "Upgrade", "Plan, trial, add-ons"],
   ["/integrations", "Integrations", "Bank, books, API"],
+  ...(process.env.DEMO_MODE === "true" ? [["/settings/debug", "Setup", "Which connections are configured"] as [string, string, string]] : []),
 ];
 
 export default async function SettingsPage() {

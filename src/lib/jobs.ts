@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { categorizeByRule } from "@/lib/categorize";
 import { sendEmail, appUrl } from "@/lib/email";
+import { dashboardFigures, morningBrief } from "@/lib/dashboard";
 import { invoiceSnapshot } from "@/lib/invoice-math";
 import { complete } from "@/lib/llm";
 import { daysPastDue } from "@/lib/money";
@@ -167,17 +168,24 @@ export async function runBriefJob() {
         include: { client: true, lines: true, payments: true },
         orderBy: { dueDate: "asc" },
       });
-      const open = invoices
-        .map((invoice) => ({ invoice, snap: invoiceSnapshot(invoice) }))
-        .filter((row) => row.snap.balanceCents > 0 && row.invoice.status !== "PAID");
-      const overdue = open.filter((row) => row.snap.daysPastDue > 0);
-      const fallback = [
-        `${workspace.name}: ${open.length} open invoices, ${overdue.length} past due.`,
-        overdue[0]
-          ? `Call ${overdue[0].invoice.client.name} about ${overdue[0].invoice.number} (${overdue[0].snap.daysPastDue} days, $${(overdue[0].snap.balanceCents / 100).toFixed(2)}).`
-          : "Nothing is sitting past due.",
-        "Reminders run on the 3, 7, and 14 day marks.",
-      ].join("\n");
+      const figures = dashboardFigures(
+        invoices.map((invoice) => {
+          const snap = invoiceSnapshot(invoice);
+          return {
+            id: invoice.id,
+            number: invoice.number,
+            clientId: invoice.clientId,
+            clientName: invoice.client.name,
+            status: snap.status,
+            issueDate: invoice.issueDate,
+            dueDate: invoice.dueDate,
+            paidAt: invoice.paidAt,
+            balanceCents: snap.balanceCents,
+            daysPastDue: snap.daysPastDue,
+          };
+        }),
+      );
+      const fallback = morningBrief(workspace.name, figures);
       const copy = await complete({
         workspaceId: workspace.id,
         task: "brief",

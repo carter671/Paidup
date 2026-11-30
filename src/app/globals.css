@@ -33,19 +33,24 @@ html {
 body {
   background: var(--color-cream-50);
   color: var(--color-ink);
-  font-family: var(--font-sans);
   font-size: 16px;
   line-height: 24px;
 }
 
 h1, h2, h3, .display {
-  font-family: var(--font-display);
+  font-family: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
   letter-spacing: -0.02em;
 }
 
-.num {
+.num, .tabular {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1, "cv11" 1;
+}
+
+input[type="checkbox"] {
+  accent-color: #16a34a;
+  width: 16px;
+  height: 16px;
 }
 
 .mono {
@@ -55,6 +60,10 @@ h1, h2, h3, .display {
 
 ::selection {
   background: #dcfce7;
+}
+
+nextjs-portal {
+  display: none !important;
 }
 
 @media (prefers-reduced-motion: no-preference) {

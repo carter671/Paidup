@@ -14,7 +14,7 @@ export function KeyButton() {
       }}
     >
       <input name="name" placeholder="Key name" className="h-11 flex-1 rounded-[6px] border border-cream-300 px-3" />
-      <button className="h-11 rounded-[10px] bg-ink px-4 text-white" type="submit">Create</button>
+      <button className="h-11 rounded-[10px] border border-cream-300 bg-white px-4" type="submit">Create</button>
       {token ? <p className="basis-full break-all text-[13px]">Copy this now. It won't be shown again: {token}</p> : null}
     </form>
   );

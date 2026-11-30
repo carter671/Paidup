@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { daysSalesOutstanding, agingBucket, summarizeAging } from "@/lib/aging";
 import { setupFeeDecision } from "@/lib/billing-rules";
 import { applyColumnMapping, parseAmountToCents } from "@/lib/csv-map";
+import { dashboardFigures, morningBrief } from "@/lib/dashboard";
 import { cashForecast } from "@/lib/forecast";
+import { money } from "@/lib/format";
 import { estimateCostMicrousd, withinAiBudget } from "@/lib/llm-cost";
 import { matchDeposit } from "@/lib/matching";
 import {
@@ -192,8 +194,30 @@ describe("reminder scheduling", () => {
   });
 });
 
+function row(
+  clientId: string,
+  clientName: string,
+  number: string,
+  status: string,
+  balanceCents: number,
+  daysPastDue: number,
+): import("@/lib/dashboard").DashInvoice {
+  return {
+    id: number,
+    number,
+    clientId,
+    clientName,
+    status,
+    issueDate: new Date("2026-08-01T00:00:00Z"),
+    dueDate: new Date("2026-08-15T00:00:00Z"),
+    paidAt: status === "PAID" ? new Date("2026-09-01T00:00:00Z") : null,
+    balanceCents,
+    daysPastDue,
+  };
+}
+
 describe("forecast, imports, matching, limits", () => {
-  it("places overdue cash in week 1 and skips anything past 28 days", () => {
+  it("keeps overdue out of the weekly bars and skips anything past 28 days", () => {
     const now = new Date("2026-11-30T12:00:00Z");
     const forecast = cashForecast(
       [
@@ -203,9 +227,35 @@ describe("forecast, imports, matching, limits", () => {
       ],
       now,
     );
-    expect(forecast.weeks[0].cents).toBe(500);
+    expect(forecast.overdue.cents).toBe(500);
+    expect(forecast.weeks[0].cents).toBe(0);
     expect(forecast.weeks[1].cents).toBe(700);
     expect(forecast.totalCents).toBe(1200);
+  });
+
+  it("makes dashboard outstanding and overdue equal the open invoices", () => {
+    const rows = [
+      row("a", "Oakwood Dev Group", "INV-1038", "OVERDUE", 1_260_000, 106),
+      row("a", "Oakwood Dev Group", "INV-1010", "OVERDUE", 450_000, 90),
+      row("b", "Maple Ridge Homes", "INV-1042", "OVERDUE", 840_000, 26),
+      row("c", "Harbor Roofing Co.", "INV-1047", "SENT", 520_000, 0),
+      row("d", "Lakeview Plumbing", "INV-1052", "PARTIAL", 440_000, 6),
+      row("b", "Maple Ridge Homes", "INV-1033", "PAID", 0, 0),
+      row("e", "Draft Co", "INV-1099", "DRAFT", 100_000, 0),
+    ];
+    const figures = dashboardFigures(rows);
+    const openSum = figures.open.reduce((sum, invoice) => sum + invoice.balanceCents, 0);
+    const pastDueSum = figures.open.filter((invoice) => invoice.daysPastDue > 0).reduce((sum, invoice) => sum + invoice.balanceCents, 0);
+    expect(figures.outstandingCents).toBe(openSum);
+    expect(figures.overdueCents).toBe(pastDueSum);
+    expect(figures.openCount).toBe(5);
+    expect(figures.pastDueCount).toBe(4);
+    expect(figures.outstandingCents).toBe(1_260_000 + 450_000 + 840_000 + 520_000 + 440_000);
+    expect(Object.values(figures.aging).reduce((sum, cents) => sum + cents, 0)).toBe(figures.outstandingCents);
+    expect(figures.slowest[0]).toEqual({ name: "Oakwood Dev Group", days: 106 });
+    expect(morningBrief("Northfield Contracting", figures)).toContain(money(figures.outstandingCents));
+    expect(morningBrief("Northfield Contracting", figures)).toContain("5 open invoices, 4 past due");
+    expect(money(450_000)).toBe("$4,500.00");
   });
 
   it("maps spreadsheet columns and currency", () => {

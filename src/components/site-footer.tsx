@@ -57,7 +57,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-cream-200">
         <p className="mx-auto max-w-[1200px] px-6 py-4 text-[13px] text-mute">
-          PaidUp bills in Stripe test mode in this build. No live cards are charged.
+          Invoices, payments, and follow-ups for service businesses.
         </p>
       </div>
     </footer>

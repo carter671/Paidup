@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site-footer";
 import { HeroInvoice } from "@/components/hero-invoice";
 import { addonCatalog, planCatalog } from "@/lib/plans";
-import { money } from "@/lib/format";
+import { moneyWhole } from "@/lib/format";
 
 const faqs = [
   {
@@ -189,48 +189,32 @@ export function PricingBlock() {
   const addons = addonCatalog();
   return (
     <section id="pricing" className="border-t border-cream-200 bg-white">
-      <div className="mx-auto max-w-[1200px] px-6 py-24">
-        <h2 className="text-[32px] leading-[38px] font-bold">Pricing</h2>
-        <p className="mt-3 max-w-[640px] text-secondary">One plan. A trial. A setup fee that waits until the trial converts.</p>
-        <div className="mt-10 overflow-hidden border border-cream-200">
-          <table className="w-full text-left text-[15px]">
-            <thead className="bg-cream-50 text-[12px] uppercase tracking-[0.06em] text-mute">
-              <tr>
-                <th className="px-4 py-3 font-medium"> </th>
-                <th className="px-4 py-3 font-medium">Price</th>
-                <th className="px-4 py-3 font-medium">When it bills</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-t border-cream-200">
-                <td className="px-4 py-4 font-semibold">PaidUp</td>
-                <td className="num px-4 py-4">{money(plan.monthlyCents)} / month</td>
-                <td className="px-4 py-4 text-secondary">After the {plan.trialDays}-day trial</td>
-              </tr>
-              <tr className="border-t border-cream-200">
-                <td className="px-4 py-4 font-semibold">Setup</td>
-                <td className="num px-4 py-4">{money(plan.setupFeeCents)} once</td>
-                <td className="px-4 py-4 text-secondary">On the first invoice, with the plan. Not up front.</td>
-              </tr>
-              <tr className="border-t border-cream-200">
-                <td className="px-4 py-4 font-semibold">Trial</td>
-                <td className="num px-4 py-4">{plan.trialDays} days</td>
-                <td className="px-4 py-4 text-secondary">Starts when the workspace is created. Includes the add-ons so you can try them.</td>
-              </tr>
-              {addons.map((addon) => (
-                <tr key={addon.id} className="border-t border-cream-200">
-                  <td className="px-4 py-4">
-                    <p className="font-medium">{addon.name}</p>
-                    <p className="mt-1 text-[13px] text-secondary">{addon.detail}</p>
-                  </td>
-                  <td className="num px-4 py-4 align-top">{money(addon.monthlyCents)}{addon.unit ? ` / ${addon.unit}` : " / month"}</td>
-                  <td className="px-4 py-4 align-top text-secondary">Optional. Stripe price ids are env-configured.</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="mx-auto grid max-w-[1200px] gap-12 px-6 py-24 lg:grid-cols-[360px_1fr]">
+        <div>
+          <h2 className="text-[32px] leading-[38px] font-bold">Pricing</h2>
+          <div className="mt-6 rounded-[16px] border border-cream-200 p-6">
+            <p className="text-[14px] text-secondary">PaidUp</p>
+            <p className="num mt-2 text-[44px] leading-[50px] font-bold">{moneyWhole(plan.monthlyCents)}<span className="text-[18px] font-semibold text-secondary">/mo</span></p>
+            <p className="mt-3 text-[15px] text-secondary">
+              {plan.trialDays}-day free trial, {moneyWhole(plan.setupFeeCents)} setup billed with your first invoice.
+            </p>
+            <p className="mt-3 text-[14px] text-mute">{plan.seatsIncluded} seats included.</p>
+          </div>
         </div>
-        <p className="mt-4 text-[13px] text-mute">Included seats: {plan.seatsIncluded}. Amounts above are the defaults; override them with the PAIDUP_* env vars.</p>
+        <div>
+          <h3 className="text-[18px] font-semibold">Add-ons</h3>
+          <ul className="mt-4 divide-y divide-cream-200 border-y border-cream-200">
+            {addons.map((addon) => (
+              <li key={addon.id} className="flex items-start justify-between gap-6 py-4">
+                <div>
+                  <p className="font-medium">{addon.name}</p>
+                  <p className="mt-1 max-w-[460px] text-[14px] text-secondary">{addon.detail}</p>
+                </div>
+                <p className="num shrink-0 text-[15px]">{moneyWhole(addon.monthlyCents)}{addon.unit ? " each" : ""}/mo</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

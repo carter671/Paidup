@@ -57,11 +57,16 @@ export default async function PayPage({ params, searchParams }: { params: Promis
       <div className="mx-auto max-w-[720px] px-6 py-12">
         <div className="flex items-center justify-between">
           {whiteLabel ? <p className="text-[20px] font-bold">{fresh.workspace.name}</p> : <Logo height={32} />}
-          <StatusPill status={snap.status} />
+          <StatusPill status={snap.status} audience="client" />
         </div>
         <p className="mt-10 text-[14px] text-secondary">{fresh.workspace.name}</p>
         <h1 className="mt-1 text-[32px] font-bold">{fresh.client.name}</h1>
         <p className="mono mt-2 text-[14px]">{fresh.number}</p>
+        <p className="mt-3 text-[14px] text-secondary">
+          {fresh.workspace.phone ? `${fresh.workspace.phone} · ` : ""}
+          {fresh.workspace.email}
+        </p>
+        <a href={`/pay/${token}/pdf`} className="mt-2 inline-block text-[14px] underline-offset-4 hover:underline">Download PDF</a>
         <div className="mt-8 rounded-[16px] border border-cream-200 bg-white p-6">
           <ul className="divide-y divide-cream-200 text-[15px]">
             {fresh.lines.map((line) => (
@@ -84,12 +89,16 @@ export default async function PayPage({ params, searchParams }: { params: Promis
               suggestedCents={suggested}
               publishableKey={publishableKey()}
               canCharge={Boolean(fresh.workspace.chargesEnabled && fresh.workspace.stripeAccountId)}
+              demoPay={process.env.DEMO_MODE === "true"}
+              business={fresh.workspace.name}
+              email={fresh.workspace.email}
+              phone={fresh.workspace.phone}
             />
           </div>
         ) : (
           <p className="mt-6 text-[16px]">This invoice is paid. {fresh.payments[0]?.receiptNumber ? `Receipt ${fresh.payments[0].receiptNumber}.` : ""}</p>
         )}
-        {!whiteLabel ? <p className="mt-8 text-[13px] text-mute">Payments are processed for {fresh.workspace.name}. PaidUp is the billing desk.</p> : null}
+        <p className="mt-8 text-[13px] text-mute">{whiteLabel ? "Secure payment." : "Secure payment powered by PaidUp."}</p>
       </div>
     </main>
   );

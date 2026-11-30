@@ -86,7 +86,7 @@ export function InvoiceForm({
           <Field label="Due date"><Input name="dueDate" type="date" defaultValue={initial?.dueDate} required /></Field>
         </div>
         <div className="space-y-2">
-          <div className="grid grid-cols-[1fr_90px_120px_32px] gap-2 text-[12px] uppercase tracking-[0.06em] text-mute">
+          <div className="grid grid-cols-[1fr_90px_120px_32px] gap-2 text-[13px] text-secondary">
             <span>Description</span><span>Qty</span><span>Rate</span><span />
           </div>
           {lines.map((line, index) => (
@@ -97,46 +97,46 @@ export function InvoiceForm({
               <button type="button" className="text-mute" onClick={() => setLines(lines.filter((_, i) => i !== index))} aria-label="Remove line">×</button>
             </div>
           ))}
-          <button type="button" className="text-[14px] underline-offset-4 hover:underline" onClick={() => setLines([...lines, { description: "", quantity: "1", unitAmount: "" }])}>Add a line</button>
+          <Button type="button" variant="secondary" onClick={() => setLines([...lines, { description: "", quantity: "1", unitAmount: "" }])}>+ Add line</Button>
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-[160px_1fr]">
           <Field label="Tax %"><Input className="num" value={taxRate} onChange={(event) => setTaxRate(event.target.value)} /></Field>
           <Field label="Discount">
-            <Select value={discountType} onChange={(event) => setDiscountType(event.target.value as typeof discountType)}>
-              <option value="NONE">None</option>
-              <option value="PERCENT">Percent</option>
-              <option value="FIXED">Dollars</option>
-            </Select>
-          </Field>
-          <Field label={discountType === "PERCENT" ? "Percent off" : "Dollars off"}>
-            <Input className="num" value={discountValue} onChange={(event) => setDiscountValue(event.target.value)} />
+            <div className="flex gap-2">
+              <div className="grid grid-cols-2 overflow-hidden rounded-[10px] border border-cream-300">
+                <button type="button" className={`h-11 px-3 text-[14px] ${discountType === "PERCENT" ? "bg-green-50 text-green-800" : "bg-white"}`} onClick={() => setDiscountType("PERCENT")}>%</button>
+                <button type="button" className={`h-11 border-l border-cream-300 px-3 text-[14px] ${discountType === "FIXED" ? "bg-green-50 text-green-800" : "bg-white"}`} onClick={() => setDiscountType("FIXED")}>$</button>
+              </div>
+              <Input className="num" value={discountValue} onChange={(event) => { setDiscountValue(event.target.value); if (discountType === "NONE" && Number(event.target.value) > 0) setDiscountType("PERCENT"); }} />
+            </div>
           </Field>
         </div>
-        <Field label="Repeat">
-          <Select name="recurring" defaultValue="NONE">
-            <option value="NONE">Don't repeat</option>
-            <option value="WEEKLY">Weekly</option>
-            <option value="MONTHLY">Monthly</option>
-            <option value="QUARTERLY">Quarterly</option>
-          </Select>
-        </Field>
-        {plans ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            <Field label="Installments"><Input name="installmentCount" className="num" defaultValue={initial?.installmentCount || "1"} /></Field>
-            <Field label="Late fee %"><Input name="lateFeeRate" className="num" defaultValue={initial?.lateFeeRate || "0"} /></Field>
+        <details className="rounded-[10px] border border-cream-200 px-4 py-3">
+          <summary className="cursor-pointer text-[14px] font-medium">More options</summary>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            <Field label="Repeat">
+              <Select name="recurring" defaultValue="NONE">
+                <option value="NONE">Don't repeat</option>
+                <option value="WEEKLY">Weekly</option>
+                <option value="MONTHLY">Monthly</option>
+                <option value="QUARTERLY">Quarterly</option>
+              </Select>
+            </Field>
+            {plans ? (
+              <>
+                <Field label="Installments"><Input name="installmentCount" className="num" defaultValue={initial?.installmentCount || "1"} /></Field>
+                <Field label="Late fee %"><Input name="lateFeeRate" className="num" defaultValue={initial?.lateFeeRate || "0"} /></Field>
+              </>
+            ) : null}
           </div>
-        ) : <p className="text-[13px] text-mute">Payment plans and late fees turn on with that add-on, or during the trial.</p>}
+        </details>
         <Field label="Note"><Textarea name="notes" defaultValue={initial?.notes} /></Field>
         {error ? <p className="text-[14px] text-overdue">{error}</p> : null}
         <div className="flex gap-3">
           <Button type="submit" variant="secondary">Save draft</Button>
-          <Button type="button" onClick={() => {
-            const form = document.getElementById("invoice-form") as HTMLFormElement | null;
-            const data = new FormData(form || undefined);
-            const root = (eventTarget());
-            void root;
-            const current = new FormData(document.querySelector("form") as HTMLFormElement);
-            void submit(current, true);
+          <Button type="button" onClick={(event) => {
+            const form = (event.currentTarget as HTMLButtonElement).closest("form");
+            if (form) void submit(new FormData(form), true);
           }}>Save and send</Button>
         </div>
       </div>
@@ -155,5 +155,4 @@ export function InvoiceForm({
   function update(index: number, key: keyof Line, value: string) {
     setLines(lines.map((line, i) => i === index ? { ...line, [key]: value } : line));
   }
-  function eventTarget() { return null; }
 }

@@ -10,8 +10,8 @@ export default async function PaymentsSettingsPage({ searchParams }: { searchPar
   const params = await searchParams;
   return (
     <div>
-      <PageHeader title="Payouts" lede="Client payments go to your Stripe account through Connect Express. Test mode only." />
-      {params.connected ? <p className="mb-4 text-[14px] text-green-800">Returned from Stripe. Charges turn on after the account is enabled.</p> : null}
+      <PageHeader title="Payouts" lede="Client payments go to your own account." />
+      {params.connected ? <p className="mb-4 text-[14px] text-green-800">Account setup saved.</p> : null}
       <dl className="max-w-[480px] space-y-2 text-[15px]">
         <div className="flex justify-between border-b border-cream-200 py-2"><dt>Account</dt><dd className="mono text-[13px]">{workspace.stripeAccountId || "Not connected"}</dd></div>
         <div className="flex justify-between border-b border-cream-200 py-2"><dt>Charges</dt><dd>{workspace.chargesEnabled ? "Enabled" : "Not yet"}</dd></div>
@@ -22,7 +22,7 @@ export default async function PaymentsSettingsPage({ searchParams }: { searchPar
           {workspace.stripeAccountId ? "Continue Connect onboarding" : "Connect Stripe"}
         </button>
       </form>
-      {!stripeConfigured() ? <p className="mt-3 text-[14px] text-secondary">Set STRIPE_SECRET_KEY to an sk_test_ key. Live keys are refused.</p> : null}
+      {!stripeConfigured() ? <p className="mt-3 text-[14px] text-secondary">Payouts aren't available yet.</p> : null}
     </div>
   );
 }

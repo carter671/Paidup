@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { Button, Field, Input } from "@/components/ui";
 
-export function LoginForm({ next, google }: { next: string; google: boolean }) {
+export function LoginForm({ next, google, demoMode = false }: { next: string; google: boolean; demoMode?: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -38,7 +38,7 @@ export function LoginForm({ next, google }: { next: string; google: boolean }) {
     });
     setPending(false);
     if (result.error) setError(result.error.message || "Could not send the link.");
-    else setNotice("Check your email for a sign-in link. In local dev, open the inbox.");
+    else setNotice("Check your email for a sign-in link.");
   }
 
   return (
@@ -61,9 +61,11 @@ export function LoginForm({ next, google }: { next: string; google: boolean }) {
       <p className="text-[14px] text-secondary">
         New here? <Link href="/signup" className="font-medium text-ink underline-offset-4 hover:underline">Start a trial</Link>
       </p>
-      <p className="border border-cream-200 bg-cream-50 px-3 py-3 text-[13px] text-secondary">
-        Demo workspace, fictional: cole@northfield.example / Demo-paid1
-      </p>
+      {demoMode ? (
+        <p className="border border-cream-200 bg-cream-50 px-3 py-3 text-[13px] text-secondary">
+          Demo workspace, fictional: cole@northfield.example / Demo-paid1
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -114,6 +116,17 @@ export function SignupForm({ google }: { google: boolean }) {
   );
 }
 
+function GoogleMark() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
+      <path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.2-.2-1.8H9v3.4h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z" />
+      <path fill="#34A853" d="M9 18c2.4 0 4.5-.8 6-2.2l-2.9-2.2c-.8.6-1.9.9-3.1.9-2.4 0-4.4-1.6-5.1-3.8H.9v2.3A9 9 0 0 0 9 18z" />
+      <path fill="#FBBC05" d="M3.9 10.7A5.4 5.4 0 0 1 3.6 9c0-.6.1-1.2.3-1.7V5H.9A9 9 0 0 0 0 9c0 1.5.4 2.8.9 4l3-2.3z" />
+      <path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.4 1.3l2.6-2.6C13.5.9 11.4 0 9 0A9 9 0 0 0 .9 5l3 2.3C4.6 5.2 6.6 3.6 9 3.6z" />
+    </svg>
+  );
+}
+
 function GoogleButton({ google, next }: { google: boolean; next: string }) {
   const [error, setError] = useState<string | null>(null);
   return (
@@ -124,12 +137,13 @@ function GoogleButton({ google, next }: { google: boolean; next: string }) {
         className="w-full"
         onClick={async () => {
           if (!google) {
-            setError("Google sign-in needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.");
+            setError("Google sign-in isn't available yet.");
             return;
           }
           await authClient.signIn.social({ provider: "google", callbackURL: next || "/dashboard" });
         }}
       >
+        <GoogleMark />
         Continue with Google
       </Button>
       {error ? <p className="mt-2 text-[13px] text-secondary">{error}</p> : null}
@@ -150,7 +164,7 @@ export function ForgotForm() {
           redirectTo: "/reset-password",
         });
         if (result.error) setError(result.error.message || "Could not send the reset.");
-        else setNotice("If that email is registered, a reset link is on its way. In local dev, open the inbox.");
+        else setNotice("If that email is registered, a reset link is on its way.");
       }}
     >
       <Field label="Email"><Input name="email" type="email" required /></Field>

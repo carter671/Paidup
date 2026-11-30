@@ -470,6 +470,15 @@ export async function runAgents() {
   return { results };
 }
 
+export async function sendRemindersNow() {
+  const { role } = await requireWorkspace();
+  assertRole(role, ["OWNER", "ADMIN", "MEMBER"]);
+  const { runReminderJob } = await import("@/lib/jobs");
+  await runReminderJob();
+  revalidatePath("/dashboard");
+  revalidatePath("/activity");
+}
+
 export async function confirmCategory(id: string, code: string) {
   const { workspace } = await requireWorkspace();
   const ledger = await prisma.ledgerAccount.findUnique({ where: { workspaceId_code: { workspaceId: workspace.id, code } } });
