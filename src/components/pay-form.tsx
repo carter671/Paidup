@@ -29,10 +29,10 @@ export function PayForm({
   phone: string | null;
 }) {
   const [method, setMethod] = useState<"CARD" | "ACH">("CARD");
-  const [amount, setAmount] = useState((suggestedCents / 100).toFixed(2));
+  const [amount, setAmount] = useState(formatAmount(suggestedCents / 100));
   const [secret, setSecret] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const cents = Math.round(Number(amount) * 100);
+  const cents = Math.round(Number(amount.replace(/,/g, "")) * 100);
   const ready = canCharge && Boolean(publishableKey);
 
   if (secret && publishableKey) {
@@ -55,7 +55,19 @@ export function PayForm({
     <div className="space-y-4">
       <label className="block text-[14px]">
         Amount
-        <input className="num mt-2 h-11 w-full rounded-[10px] border border-cream-300 px-3" value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <span className="relative mt-2 block">
+          <span className="num pointer-events-none absolute inset-y-0 left-3 flex items-center text-[15px] text-mute" aria-hidden="true">$</span>
+          <input
+            className="num h-11 w-full rounded-[10px] border border-cream-300 bg-white pr-3 pl-7 text-[15px] outline-none focus:border-ink"
+            inputMode="decimal"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value.replace(/[^0-9.,]/g, ""))}
+            onBlur={() => {
+              const value = Number(amount.replace(/,/g, ""));
+              if (Number.isFinite(value)) setAmount(formatAmount(value));
+            }}
+          />
+        </span>
       </label>
       <p className="text-[13px] text-mute">Balance {money(balanceCents)}. You can pay part of it.</p>
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="Payment method">
@@ -110,4 +122,8 @@ function Confirm({ label }: { label: string }) {
       <Button type="submit" className="w-full">{label}</Button>
     </form>
   );
+}
+
+function formatAmount(value: number): string {
+  return new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 }

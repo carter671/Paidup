@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Download } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { invoiceSnapshot } from "@/lib/invoice-math";
 import { formatDate, money } from "@/lib/format";
@@ -63,10 +64,23 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         <h1 className="mt-1 text-[32px] font-bold">{fresh.client.name}</h1>
         <p className="mono mt-2 text-[14px]">{fresh.number}</p>
         <p className="mt-3 text-[14px] text-secondary">
-          {fresh.workspace.phone ? `${fresh.workspace.phone} · ` : ""}
-          {fresh.workspace.email}
+          {fresh.workspace.phone ? (
+            <>
+              <a href={`tel:${fresh.workspace.phone.replace(/[^0-9+]/g, "")}`} className="underline-offset-4 hover:text-ink hover:underline">{fresh.workspace.phone}</a>
+              {" · "}
+            </>
+          ) : null}
+          {fresh.workspace.email ? (
+            <a href={`mailto:${fresh.workspace.email}`} className="underline-offset-4 hover:text-ink hover:underline">{fresh.workspace.email}</a>
+          ) : null}
         </p>
-        <a href={`/pay/${token}/pdf`} className="mt-2 inline-block text-[14px] underline-offset-4 hover:underline">Download PDF</a>
+        <a
+          href={`/pay/${token}/pdf`}
+          className="mt-4 inline-flex h-11 items-center gap-2 rounded-[10px] border border-cream-300 bg-white px-4 text-[15px] font-medium text-ink hover:bg-cream-50"
+        >
+          <Download size={18} aria-hidden="true" />
+          Download PDF
+        </a>
         <div className="mt-8 rounded-[16px] border border-cream-200 bg-white p-6">
           <ul className="divide-y divide-cream-200 text-[15px]">
             {fresh.lines.map((line) => (
