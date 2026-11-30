@@ -1,5 +1,6 @@
 node_modules
 .next
+public/receipts
 tsconfig.tsbuildinfo
 .env
 .env.local

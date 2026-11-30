@@ -11,6 +11,9 @@ This repository is an MVP. Stripe runs in **test mode only**. Live secret keys a
 - Add-ons: extra seats, monthly bookkeeping review, accounting sync, payment plans and late fees, white-label pay page. The upgrade page and the Stripe customer portal are in the app.
 - Clients, invoices (tax, discounts, partial payments, manual mark-paid, recurring, PDF), and a public pay page. Card and ACH use Stripe Connect Express destination charges when the business has finished Connect onboarding.
 - Reminder sequence (default 3, 7, and 14 days overdue), logged every time. Email goes through Resend or is written to the database.
+- Industry templates (general contractor, remodeling, roofing, HVAC, plumbing, electrical, concrete, painting, landscaping, flooring, handyman, home builder, dumpster rental, and a generic service business). Onboarding picks one and loads a price book, terms, deposit, tax, and reminder cadence. Switch later under Settings.
+- Estimates with a customer signature, deposits, progress draws with retainage, change orders, and conditional or unconditional lien waivers. Jobs track budget against expenses and sub bills. Dumpster rentals bill extra days and scale-ticket tons when the container is picked up.
+- Customer portal for invoices, estimates, and change orders. Reports for cash, AR aging, sales tax, job margin, and 1099 vendors, with a CSV export.
 - Dashboard: collected, outstanding, overdue, DSO, aging, 30-day forecast, slowest payers, activity, morning brief.
 - Plaid Link in sandbox: token exchange, encrypted access token, `/transactions/sync`, balances, webhooks, disconnect and reconnect.
 - Accounting: a provider interface with a Merge.dev implementation (QuickBooks Online, Xero, FreshBooks, Sage, Zoho Books, Wave, and the other accounting platforms Merge supports) and a direct QuickBooks Online sandbox adapter. CSV and Excel import with column mapping. REST API (`pu_test_` keys) and signed outbound webhooks.
@@ -31,6 +34,12 @@ npm run dev
 ```
 
 Open http://localhost:3000.
+
+Demo businesses (labeled demo data). Cole owns all three; the header switches between them:
+
+- Northfield Contracting, general contractor
+- Pine Roofing Co., roofing
+- Harbor Roll-Off, dumpster rental
 
 Demo workspace (fictional Northfield Contracting, labeled demo data):
 

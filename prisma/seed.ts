@@ -1,4 +1,5 @@
 import { hashPassword } from "better-auth/crypto";
+import { seedConstruction } from "./seed-construction";
 import { PrismaClient } from "@prisma/client";
 import { DEFAULT_CHART } from "../src/lib/categorize";
 import { DEFAULT_REMINDER_STEPS } from "../src/lib/reminders";
@@ -327,7 +328,9 @@ async function main() {
     ],
   });
 
-  console.log("Seeded Northfield Contracting.");
+  await seedConstruction(prisma, cole.id, workspace.id, byName["Maple Ridge Homes"].id);
+
+  console.log("Seeded Northfield Contracting, Pine Roofing, and Harbor Roll-Off.");
   console.log("Owner cole@northfield.example / Demo-paid1");
   console.log("Member alex@northfield.example / Demo-paid1");
 }

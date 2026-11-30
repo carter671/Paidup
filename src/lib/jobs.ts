@@ -10,6 +10,7 @@ import { addMonths, sentence } from "@/lib/format";
 import { randomToken } from "@/lib/ids";
 import { mergeProvider, qboProvider, syncPlaidConnection } from "@/lib/integrations";
 import { hasAddon, type BillingSnapshot } from "@/lib/features";
+import { billClosedRentals } from "@/lib/rentals";
 
 async function runNamed(name: string, fn: () => Promise<string>) {
   const run = await prisma.jobRun.create({ data: { name, status: "running" } });
@@ -343,9 +344,16 @@ export async function runLateFeeJob() {
   });
 }
 
+export async function runRentalJob() {
+  return runNamed("rentals", async () => {
+    const billed = await billClosedRentals();
+    return `Billed ${billed} closed rentals.`;
+  });
+}
+
 export async function runAllJobs() {
   const results = [];
-  for (const job of [runOverdueJob, runReminderJob, runCategorizeJob, runRecurringJob, runLateFeeJob, runSyncJob, runBriefJob, runTrialExpiryJob]) {
+  for (const job of [runOverdueJob, runReminderJob, runCategorizeJob, runRecurringJob, runLateFeeJob, runSyncJob, runBriefJob, runTrialExpiryJob, runRentalJob]) {
     results.push(await job());
   }
   return results;

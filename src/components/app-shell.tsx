@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, BookOpen, CreditCard, FileText, LayoutDashboard, LogOut, Plug, Settings, Users } from "lucide-react";
+import { Activity, BookOpen, ClipboardList, CreditCard, FileText, HardHat, LayoutDashboard, LogOut, PieChart, Plug, Settings, Users } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { signOutAction } from "@/server/sign-out";
 import { cn } from "@/lib/cn";
 
 const links = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/estimates", label: "Estimates", icon: ClipboardList },
   { href: "/invoices", label: "Invoices", icon: FileText },
+  { href: "/jobs", label: "Jobs", icon: HardHat },
   { href: "/clients", label: "Clients", icon: Users },
+  { href: "/reports", label: "Reports", icon: PieChart },
   { href: "/books", label: "Books", icon: BookOpen },
   { href: "/activity", label: "Activity", icon: Activity },
   { href: "/integrations", label: "Integrations", icon: Plug },
@@ -26,12 +29,18 @@ export function AppShell({
   role,
   demo,
   banner,
+  workspaces,
+  currentId,
+  switchTo,
   children,
 }: {
   workspace: string;
   role: string;
   demo: boolean;
   banner?: string | null;
+  workspaces: { id: string; name: string }[];
+  currentId: string;
+  switchTo: (workspaceId: string) => Promise<unknown>;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -92,7 +101,19 @@ export function AppShell({
         <div>
           <header className="flex h-16 items-center justify-between border-b border-cream-200 bg-white px-6">
             <div>
-              <p className="text-[14px] font-medium">{workspace}</p>
+              {workspaces.length > 1 ? (
+                <form action={async (formData) => { await switchTo(String(formData.get("workspaceId") || "")); }} className="flex items-center gap-2">
+                  <select
+                    name="workspaceId"
+                    aria-label="Business"
+                    defaultValue={currentId}
+                    className="select-chevron h-9 max-w-[220px] appearance-none rounded-[8px] border border-cream-300 bg-white pr-8 pl-2 text-[14px] font-medium"
+                  >
+                    {workspaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                  <button type="submit" className="h-9 rounded-[8px] border border-cream-300 px-3 text-[13px]">Switch</button>
+                </form>
+              ) : <p className="text-[14px] font-medium">{workspace}</p>}
               <p className="text-[12px] text-mute">{role.charAt(0) + role.slice(1).toLowerCase()}</p>
             </div>
             {demo ? <span className="rounded-full bg-cream-100 px-2 py-1 text-[12px] text-secondary">Demo data</span> : null}

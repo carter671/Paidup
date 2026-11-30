@@ -6,6 +6,7 @@ import { updateWorkspace } from "@/server/actions";
 export const metadata = { title: "Settings" };
 
 const links = [
+  ["/settings/business", "Business type", "Price book, terms, and categories"],
   ["/settings/account", "Account", "Name, email, password"],
   ["/settings/team", "Team", "Invites and roles"],
   ["/settings/reminders", "Reminders", "The overdue sequence"],

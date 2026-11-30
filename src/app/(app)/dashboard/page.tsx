@@ -24,7 +24,7 @@ export default async function DashboardPage() {
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const salesStart = new Date(now.getTime() - 90 * 86400000);
-  const [invoices, payments, activities, accounts] = await Promise.all([
+  const [invoices, payments, activities, accounts, openEstimates, activeJobs] = await Promise.all([
     prisma.invoice.findMany({
       where: { workspaceId: workspace.id, status: { not: "VOID" } },
       include: { lines: true, payments: true, client: true },
@@ -32,6 +32,8 @@ export default async function DashboardPage() {
     prisma.payment.findMany({ where: { workspaceId: workspace.id, status: "SUCCEEDED", paidAt: { gte: monthStart } } }),
     prisma.activity.findMany({ where: { workspaceId: workspace.id }, orderBy: { createdAt: "desc" }, take: 6 }),
     prisma.bankAccount.findMany({ where: { workspaceId: workspace.id } }),
+    prisma.estimate.count({ where: { workspaceId: workspace.id, status: { in: ["SENT", "VIEWED"] } } }),
+    prisma.job.count({ where: { workspaceId: workspace.id, status: "ACTIVE" } }),
   ]);
   const snaps = invoices.map((invoice) => ({ invoice, snap: invoiceSnapshot(invoice, now) }));
   const figures = dashboardFigures(
@@ -91,6 +93,10 @@ export default async function DashboardPage() {
             <p className="num mt-2 text-[32px] leading-[38px] font-semibold">{value}</p>
           </Card>
         ))}
+      </div>
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <Card className="p-5"><p className="text-[13px] text-mute">Estimates waiting</p><p className="num mt-1 text-[28px] font-semibold">{openEstimates}</p></Card>
+        <Card className="p-5"><p className="text-[13px] text-mute">Active jobs</p><p className="num mt-1 text-[28px] font-semibold">{activeJobs}</p></Card>
       </div>
       {accounts.length > 0 ? (
         <p className="mt-4 text-[14px] text-secondary">Connected bank balances: <span className="num font-medium text-ink">{money(cash)}</span></p>
