@@ -33,9 +33,10 @@ export function InvoiceForm({
 }) {
   const router = useRouter();
   const [lines, setLines] = useState<Line[]>(initial?.lines || [{ description: "", quantity: "1", unitAmount: "" }]);
-  const [discountType, setDiscountType] = useState(initial?.discountType || "NONE");
+  const [discountUnit, setDiscountUnit] = useState<"PERCENT" | "FIXED">(initial?.discountType === "FIXED" ? "FIXED" : "PERCENT");
   const [taxRate, setTaxRate] = useState(initial?.taxRate || "0");
   const [discountValue, setDiscountValue] = useState(initial?.discountValue || "0");
+  const discountType: "NONE" | "PERCENT" | "FIXED" = Number(discountValue || 0) > 0 ? discountUnit : "NONE";
   const [error, setError] = useState<string | null>(null);
 
   const totals = useMemo(() => invoiceTotals({
@@ -103,11 +104,22 @@ export function InvoiceForm({
           <Field label="Tax %"><Input className="num" value={taxRate} onChange={(event) => setTaxRate(event.target.value)} /></Field>
           <Field label="Discount">
             <div className="flex gap-2">
-              <div className="grid grid-cols-2 overflow-hidden rounded-[10px] border border-cream-300">
-                <button type="button" className={`h-11 px-3 text-[14px] ${discountType === "PERCENT" ? "bg-green-50 text-green-800" : "bg-white"}`} onClick={() => setDiscountType("PERCENT")}>%</button>
-                <button type="button" className={`h-11 border-l border-cream-300 px-3 text-[14px] ${discountType === "FIXED" ? "bg-green-50 text-green-800" : "bg-white"}`} onClick={() => setDiscountType("FIXED")}>$</button>
+              <div className="grid shrink-0 grid-cols-2 overflow-hidden rounded-[10px] border border-cream-300" role="group" aria-label="Discount type">
+                {(["PERCENT", "FIXED"] as const).map((unit, index) => (
+                  <button
+                    key={unit}
+                    type="button"
+                    aria-pressed={discountUnit === unit}
+                    onClick={() => setDiscountUnit(unit)}
+                    className={`h-11 w-11 text-[15px] font-medium transition-colors ${index ? "border-l border-cream-300" : ""} ${
+                      discountUnit === unit ? "bg-green-50 text-green-700 shadow-[inset_0_0_0_1px_#15803d]" : "bg-white text-secondary hover:bg-cream-50"
+                    }`}
+                  >
+                    {unit === "PERCENT" ? "%" : "$"}
+                  </button>
+                ))}
               </div>
-              <Input className="num" value={discountValue} onChange={(event) => { setDiscountValue(event.target.value); if (discountType === "NONE" && Number(event.target.value) > 0) setDiscountType("PERCENT"); }} />
+              <Input className="num" value={discountValue} onChange={(event) => setDiscountValue(event.target.value)} aria-label={discountUnit === "PERCENT" ? "Percent off" : "Dollars off"} />
             </div>
           </Field>
         </div>

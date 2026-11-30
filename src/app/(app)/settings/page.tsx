@@ -41,7 +41,7 @@ export default async function SettingsPage() {
         <input name="email" defaultValue={workspace.email} className="h-11 rounded-[6px] border border-cream-300 px-3" />
         <input name="phone" defaultValue={workspace.phone || ""} placeholder="Phone" className="h-11 rounded-[6px] border border-cream-300 px-3" />
         <input name="address" defaultValue={workspace.address || ""} placeholder="Address" className="h-11 rounded-[6px] border border-cream-300 px-3" />
-        <select name="trade" defaultValue={workspace.trade} className="h-11 rounded-[6px] border border-cream-300 px-3">
+        <select name="trade" defaultValue={workspace.trade} className="select-chevron h-11 appearance-none rounded-[10px] border border-cream-300 bg-white pr-10 pl-3">
           <option value="contractor">Contractor</option>
           <option value="agency">Agency</option>
           <option value="bookkeeper">Bookkeeper</option>

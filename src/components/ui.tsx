@@ -93,7 +93,7 @@ export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
     <select
       {...props}
       className={cn(
-        "h-11 w-full rounded-[10px] border border-cream-300 bg-white px-3 text-[15px] text-ink outline-none focus:border-ink",
+        "select-chevron h-11 w-full appearance-none rounded-[10px] border border-cream-300 bg-white pr-10 pl-3 text-[15px] text-ink outline-none focus:border-ink",
         props.className,
       )}
     />

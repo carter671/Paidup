@@ -54,7 +54,7 @@ export default async function BooksPage() {
             <span>{txn.description}</span>
             <span className="num text-right">{money(txn.amountCents)}</span>
             <form action={async (formData) => { "use server"; await confirmCategory(txn.id, String(formData.get("code"))); }} className="flex gap-2">
-              <select name="code" defaultValue={txn.ledgerAccount?.code || ""} className="h-9 flex-1 rounded-[6px] border border-cream-300 px-2 text-[13px]">
+              <select name="code" defaultValue={txn.ledgerAccount?.code || ""} className="select-chevron h-9 flex-1 appearance-none rounded-[10px] border border-cream-300 bg-white pr-9 pl-2 text-[13px]">
                 {accounts.map((account) => <option key={account.id} value={account.code}>{account.code} {account.name}</option>)}
               </select>
               <button className="text-[13px] underline" type="submit">Confirm</button>
