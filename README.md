@@ -7,7 +7,7 @@ This repository is an MVP. Stripe runs in **test mode only**. Live secret keys a
 ## What works
 
 - Email and password sign-up and sign-in, Google sign-in when configured, magic link, email verification, password reset, sessions, and sign-out. Better Auth stores scrypt password hashes. Auth routes are rate-limited.
-- A 7-day trial starts when the account is created. The $199/month plan and a configurable setup fee (default $499) are billed together on the first Stripe invoice after the trial converts, not up front.
+- PaidUp Pro is $297/month (`PAIDUP_PLAN_CENTS`). Annual is exactly 12 × that price, with no extra discount. The $997 done-for-you launch (`PAIDUP_SETUP_FEE_CENTS`) is charged at signup on monthly and waived on annual. There is no free trial. The 60-day guarantee is a draft on `/guarantee`.
 - Add-ons: extra seats, monthly bookkeeping review, accounting sync, payment plans and late fees, white-label pay page. The upgrade page and the Stripe customer portal are in the app.
 - Clients, invoices (tax, discounts, partial payments, manual mark-paid, recurring, PDF), and a public pay page. Card and ACH use Stripe Connect Express destination charges when the business has finished Connect onboarding.
 - Reminder sequence (default 3, 7, and 14 days overdue), logged every time. Email goes through Resend or is written to the database.
@@ -17,7 +17,7 @@ This repository is an MVP. Stripe runs in **test mode only**. Live secret keys a
 - Dashboard: collected, outstanding, overdue, DSO, aging, 30-day forecast, slowest payers, activity, morning brief.
 - Plaid Link in sandbox: token exchange, encrypted access token, `/transactions/sync`, balances, webhooks, disconnect and reconnect.
 - Accounting: a provider interface with a Merge.dev implementation (QuickBooks Online, Xero, FreshBooks, Sage, Zoho Books, Wave, and the other accounting platforms Merge supports) and a direct QuickBooks Online sandbox adapter. CSV and Excel import with column mapping. REST API (`pu_test_` keys) and signed outbound webhooks.
-- Background jobs for reminders, categorization, the daily brief, recurring invoices, late fees, sync, and trial expiry.
+- Background jobs for reminders, categorization, the daily brief, recurring invoices, late fees, sync, and collections.
 - AI copy uses **xAI Grok** by default (`XAI_API_KEY`, OpenAI-compatible `https://api.x.ai/v1`, model from `XAI_MODEL`). Set `LLM_PROVIDER=openai` to swap. One key, owned by PaidUp. Per-workspace token and cost logs, plus a daily call and token cap. No key means a deterministic template.
 
 ## Local setup
@@ -63,7 +63,7 @@ See `.env.example`. The important groups:
 | Group | Variables |
 | --- | --- |
 | App | `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, `TOKEN_ENCRYPTION_KEY`, `CRON_SECRET` |
-| PaidUp billing | `PAIDUP_PLAN_CENTS` (19900), `PAIDUP_SETUP_FEE_CENTS` (49900), `PAIDUP_TRIAL_DAYS` (7), `STRIPE_PRICE_*` test price ids |
+| PaidUp billing | `PAIDUP_PLAN_CENTS` (29700), `PAIDUP_SETUP_FEE_CENTS` (99700), `PAIDUP_DFY_CENTS` (99700), `PAIDUP_ONBOARDING_CAP` (10). Annual is 12 × monthly with the launch fee waived. Bonus value env vars stay blank until set. |
 | Stripe test | `STRIPE_SECRET_KEY` (`sk_test_…`), `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (`pk_test_…`), `STRIPE_WEBHOOK_SECRET` |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 | Email | `RESEND_API_KEY`, `EMAIL_FROM` |

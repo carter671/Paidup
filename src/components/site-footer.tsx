@@ -15,7 +15,7 @@ export function SiteHeader() {
           <Link href="/login">Sign in</Link>
         </nav>
         <Link href="/signup" className="inline-flex h-10 items-center rounded-[10px] bg-green-600 px-4 text-[14px] font-medium text-white hover:bg-green-700">
-          Start free trial
+          Start launch
         </Link>
       </div>
     </header>
@@ -37,7 +37,9 @@ export function SiteFooter() {
           <ul className="mt-3 space-y-2 text-[14px]">
             <li><a href="/#how">How it works</a></li>
             <li><Link href="/pricing">Pricing</Link></li>
-            <li><Link href="/signup">Start free trial</Link></li>
+            <li><Link href="/signup">Start launch</Link></li>
+            <li><Link href="/guarantee">Guarantee</Link></li>
+            <li><Link href="/done-for-you">Done-For-You</Link></li>
           </ul>
         </div>
         <div>

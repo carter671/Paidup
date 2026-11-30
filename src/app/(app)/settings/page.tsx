@@ -13,7 +13,8 @@ const links = [
   ["/settings/team", "Team", "Invites and roles"],
   ["/settings/reminders", "Reminders", "The overdue sequence"],
   ["/settings/payments", "Payouts", "Where client payments land"],
-  ["/billing", "Upgrade", "Plan, trial, add-ons"],
+  ["/billing", "Billing", "Plan, launch fee, and the guarantee flag"],
+  ["/checkout", "Start launch", "Monthly or annual checkout"],
   ["/integrations", "Integrations", "Bank, books, API"],
   ...(process.env.DEMO_MODE === "true" ? [["/settings/debug", "Setup", "Which connections are configured"] as [string, string, string]] : []),
 ];

@@ -440,16 +440,31 @@ model WorkspaceBilling {
   workspaceId          String        @unique
   stripeCustomerId     String?
   stripeSubscriptionId String?
-  status               BillingStatus @default(TRIALING)
+  status               BillingStatus @default(NONE)
+  interval             String        @default("month")
   trialEndsAt          DateTime?
   currentPeriodEnd     DateTime?
-  setupFeeCents        Int           @default(49900)
+  launchedAt           DateTime?
+  setupFeeCents        Int           @default(99700)
   setupFeeChargedAt    DateTime?
+  freeMonthsApplied    Boolean       @default(false)
+  freeMonthsAppliedAt  DateTime?
   seatQty              Int           @default(0)
   addons               String[]
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
   workspace            Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model SalesLead {
+  id        String   @id @default(cuid())
+  kind      String
+  name      String
+  email     String
+  company   String
+  phone     String?
+  note      String?
+  createdAt DateTime @default(now())
 }
 
 model DailyBrief {
@@ -878,7 +893,7 @@ model JournalLine {
   creditCents Int           @default(0)
   jobId       String?
   entry       JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
-  account     LedgerAccount @relation(fields: [accountId], references: [id])
+  account     LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@index([entryId])
   @@index([accountId])

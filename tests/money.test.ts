@@ -112,49 +112,38 @@ describe("aging and DSO", () => {
   });
 });
 
-describe("trial conversion setup fee", () => {
-  it("does not add the fee to the $0 trial invoice", () => {
+describe("launch fee on the first invoice", () => {
+  it("adds the monthly launch fee once, on subscription create", () => {
     expect(
       setupFeeDecision({
         alreadyCharged: false,
         billingReason: "subscription_create",
-        invoiceAmountDue: 0,
-        setupFeeCents: 49900,
+        invoiceAmountDue: 29700,
+        setupFeeCents: 99700,
+        interval: "month",
       }),
-    ).toEqual({ addItem: false, amountCents: 0 });
+    ).toEqual({ addItem: true, amountCents: 99700 });
   });
 
-  it("adds the fee on the first subscription cycle", () => {
+  it("does not add it on the next cycle or after it was charged", () => {
     expect(
       setupFeeDecision({
         alreadyCharged: false,
         billingReason: "subscription_cycle",
-        invoiceAmountDue: 19900,
-        setupFeeCents: 49900,
-      }),
-    ).toEqual({ addItem: true, amountCents: 49900 });
-  });
-
-  it("does not add the fee twice", () => {
+        invoiceAmountDue: 29700,
+        setupFeeCents: 99700,
+        interval: "month",
+      }).addItem,
+    ).toBe(false);
     expect(
       setupFeeDecision({
         alreadyCharged: true,
-        billingReason: "subscription_cycle",
-        invoiceAmountDue: 19900,
-        setupFeeCents: 49900,
+        billingReason: "subscription_create",
+        invoiceAmountDue: 29700,
+        setupFeeCents: 99700,
+        interval: "month",
       }).addItem,
     ).toBe(false);
-  });
-
-  it("adds the fee when a subscription starts with no trial left", () => {
-    expect(
-      setupFeeDecision({
-        alreadyCharged: false,
-        billingReason: "subscription_create",
-        invoiceAmountDue: 19900,
-        setupFeeCents: 49900,
-      }).addItem,
-    ).toBe(true);
   });
 });
 

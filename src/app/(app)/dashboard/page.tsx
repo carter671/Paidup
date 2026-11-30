@@ -9,6 +9,7 @@ import { cashForecast } from "@/lib/forecast";
 import { money, formatDate, sentence } from "@/lib/format";
 import { Card, PageHeader, StatusPill } from "@/components/ui";
 import { sendRemindersNow } from "@/server/actions";
+import { guaranteeSnapshot } from "@/lib/guarantee";
 
 export const metadata = { title: "Dashboard" };
 
@@ -20,7 +21,7 @@ const agingColor: Record<string, string> = {
 };
 
 export default async function DashboardPage() {
-  const { workspace } = await requireWorkspace();
+  const { workspace, billing } = await requireWorkspace();
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const salesStart = new Date(now.getTime() - 90 * 86400000);
@@ -67,6 +68,14 @@ export default async function DashboardPage() {
   const maxForecast = Math.max(1, ...bars.map((bar) => bar.cents));
   const cash = accounts.reduce((sum, account) => sum + (account.currentCents || 0), 0);
   const listed = figures.open.reduce((sum, row) => sum + row.balanceCents, 0);
+  const launchedAt = billing?.launchedAt ?? workspace.createdAt;
+  const paidSpans = snaps.filter((row) => row.invoice.paidAt).map((row) => ({ issuedOn: row.invoice.issueDate, paidOn: row.invoice.paidAt!, external: row.invoice.externalSource }));
+  const guarantee = guaranteeSnapshot({
+    launchedAt,
+    today: now,
+    imported: paidSpans.filter((row) => row.external && row.issuedOn < launchedAt).map(({ issuedOn, paidOn }) => ({ issuedOn, paidOn })),
+    own: paidSpans.filter((row) => row.issuedOn >= launchedAt).map(({ issuedOn, paidOn }) => ({ issuedOn, paidOn })),
+  });
 
   return (
     <div>
@@ -94,6 +103,20 @@ export default async function DashboardPage() {
           </Card>
         ))}
       </div>
+      <Card className="mb-6 p-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[12px] uppercase tracking-[0.06em] text-mute">60-day guarantee</p>
+            <p className="mt-1 text-[18px] font-semibold">{guarantee.met == null ? (guarantee.onPace == null ? "Collecting the baseline" : guarantee.onPace ? "On pace for 2×" : "Behind the 2× pace") : guarantee.met ? "Met. No credit due." : "Missed. 3 free months can be applied."}</p>
+          </div>
+          <p className="text-[14px] text-secondary">Day {guarantee.day} of 60</p>
+        </div>
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
+          <p className="text-[14px]">Baseline <span className="num font-semibold">{guarantee.baselineDays == null ? "—" : `${guarantee.baselineDays} days`}</span> <span className="text-mute">{guarantee.baselineSource === "import" ? "from imported history" : guarantee.baselineSource === "first30" ? "from the first 30 days" : ""}</span></p>
+          <p className="text-[14px]">Days 31–60 <span className="num font-semibold">{guarantee.recentDays == null ? "—" : `${guarantee.recentDays} days`}</span></p>
+          <p className="text-[14px]">2× target <span className="num font-semibold">{guarantee.targetDays == null ? "—" : `${guarantee.targetDays} days`}</span></p>
+        </div>
+      </Card>
       <Card className="mb-6 p-6">
         <p className="text-[12px] uppercase tracking-[0.06em] text-mute">Morning brief</p>
         <p className="mt-3 max-w-[720px] whitespace-pre-wrap text-[16px] leading-6">{morningBrief(workspace.name, figures)}</p>

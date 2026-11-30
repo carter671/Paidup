@@ -166,7 +166,7 @@ async function seedOtherShops(prisma: PrismaClient, ownerId: string) {
       demo: true,
       onboarded: true,
       members: { create: { userId: ownerId, role: "OWNER" } },
-      billing: { create: { status: "TRIALING", trialEndsAt: addDays(now, 6), setupFeeCents: 49900 } },
+      billing: { create: { status: "ACTIVE", interval: "month", launchedAt: addDays(now, -20), setupFeeCents: 99700, setupFeeChargedAt: addDays(now, -20) } },
       clients: {
         create: { name: "Cedar Street Bungalow", email: "owner@cedarstreet.example", portalToken: "cedar-portal", paymentTermsDays: 10 },
       },
@@ -198,7 +198,7 @@ async function seedOtherShops(prisma: PrismaClient, ownerId: string) {
       demo: true,
       onboarded: true,
       members: { create: { userId: ownerId, role: "OWNER" } },
-      billing: { create: { status: "TRIALING", trialEndsAt: addDays(now, 6), setupFeeCents: 49900 } },
+      billing: { create: { status: "ACTIVE", interval: "month", launchedAt: addDays(now, -20), setupFeeCents: 99700, setupFeeChargedAt: addDays(now, -20) } },
       clients: { create: { name: "Oak Street Remodel", email: "gc@oakstreet.example", paymentTermsDays: 0 } },
     },
     include: { clients: true },

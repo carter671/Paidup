@@ -59,7 +59,7 @@ export function LoginForm({ next, google, demoMode = false }: { next: string; go
       </div>
       <GoogleButton google={google} next={next} />
       <p className="text-[14px] text-secondary">
-        New here? <Link href="/signup" className="font-medium text-ink underline-offset-4 hover:underline">Start a trial</Link>
+        New here? <Link href="/signup" className="font-medium text-ink underline-offset-4 hover:underline">Start launch</Link>
       </p>
       {demoMode ? (
         <p className="border border-cream-200 bg-cream-50 px-3 py-3 text-[13px] text-secondary">
@@ -107,7 +107,7 @@ export function SignupForm({ google }: { google: boolean }) {
         {error ? <p className="text-[14px] text-overdue">{error}</p> : null}
         <Button type="submit" disabled={pending} className="w-full">{pending ? "Creating…" : "Create account"}</Button>
       </form>
-      <p className="text-[13px] text-secondary">Creating the account starts the 7-day trial. The setup fee is not charged now.</p>
+      <p className="text-[13px] text-secondary">After you confirm the email, checkout is the monthly plan plus the launch fee, or the annual price with the launch fee waived.</p>
       <GoogleButton google={google} next="/dashboard" />
       <p className="text-[14px] text-secondary">
         Already have an account? <Link href="/login" className="font-medium text-ink underline-offset-4 hover:underline">Sign in</Link>

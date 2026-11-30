@@ -37,7 +37,7 @@ async function main() {
   const cole = await user("cole@northfield.example", "Cole Brennan", "Demo-paid1");
   const alex = await user("alex@northfield.example", "Alex Rivera", "Demo-paid1");
   const now = new Date();
-  const trialEnds = addDays(now, 5);
+  const launchedAt = addDays(now, -50);
 
   const workspace = await prisma.workspace.create({
     data: {
@@ -53,10 +53,12 @@ async function main() {
       nextInvoiceNumber: 1060,
       billing: {
         create: {
-          status: "TRIALING",
-          trialEndsAt: trialEnds,
-          setupFeeCents: 49900,
-          addons: ["qbo_sync", "payment_plans", "bookkeeping_review", "extra_seats"],
+          status: "ACTIVE",
+          interval: "month",
+          launchedAt,
+          setupFeeCents: 99700,
+          setupFeeChargedAt: launchedAt,
+          addons: ["extra_seats"],
           seatQty: 2,
         },
       },
@@ -382,6 +384,36 @@ async function main() {
       },
     });
   }
+  const harbor = byName["Harbor Roofing Co."];
+  await prisma.invoice.create({
+    data: {
+      workspaceId: workspace.id,
+      clientId: harbor.id,
+      number: "IMP-40",
+      status: "PAID",
+      issueDate: addDays(launchedAt, -80),
+      dueDate: addDays(launchedAt, -40),
+      paidAt: addDays(launchedAt, -40),
+      externalSource: "quickbooks",
+      publicToken: "imp40baseline",
+      lines: { create: [{ description: "Imported history", quantityHundredths: 100, unitAmountCents: 400000 }] },
+      payments: { create: [{ workspaceId: workspace.id, amountCents: 400000, method: "MANUAL", status: "SUCCEEDED", paidAt: addDays(launchedAt, -40) }] },
+    },
+  });
+  await prisma.invoice.create({
+    data: {
+      workspaceId: workspace.id,
+      clientId: harbor.id,
+      number: "INV-2060",
+      status: "PAID",
+      issueDate: addDays(launchedAt, 35),
+      dueDate: addDays(launchedAt, 49),
+      paidAt: addDays(launchedAt, 53),
+      publicToken: "inv2060pace",
+      lines: { create: [{ description: "Days 31 to 60", quantityHundredths: 100, unitAmountCents: 210000 }] },
+      payments: { create: [{ workspaceId: workspace.id, amountCents: 210000, method: "ACH", status: "SUCCEEDED", paidAt: addDays(launchedAt, 53) }] },
+    },
+  });
   const morgan = await user("morgan@northfield.example", "Morgan Hale", "Demo-paid1");
   await prisma.membership.create({ data: { userId: morgan.id, workspaceId: workspace.id, role: "ACCOUNTANT" } });
 

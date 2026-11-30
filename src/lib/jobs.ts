@@ -261,15 +261,7 @@ export async function runRecurringJob() {
 }
 
 export async function runTrialExpiryJob() {
-  return runNamed("trial-expiry", async () => {
-    const expired = await prisma.workspaceBilling.findMany({
-      where: { status: "TRIALING", trialEndsAt: { lt: new Date() }, stripeSubscriptionId: null },
-    });
-    for (const billing of expired) {
-      await prisma.workspaceBilling.update({ where: { id: billing.id }, data: { status: "CANCELED" } });
-    }
-    return `Closed ${expired.length} expired trials.`;
-  });
+  return runNamed("launch-billing", async () => "PaidUp has no trial. Launch billing is checkout.");
 }
 
 export async function runSyncJob() {

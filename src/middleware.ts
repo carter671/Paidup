@@ -4,6 +4,8 @@ import { getSessionCookie } from "better-auth/cookies";
 const PUBLIC = [
   /^\/$/,
   /^\/pricing/,
+  /^\/guarantee/,
+  /^\/done-for-you/,
   /^\/login/,
   /^\/signup/,
   /^\/forgot-password/,

@@ -88,13 +88,13 @@ export async function POST(request: Request) {
         paused: "CANCELED",
       };
       const addons = addonCatalog();
-      const enabled: string[] = [];
-      let seatQty = 0;
+      const enabled = (subscription.metadata.addons || "").split(",").map((id) => id.trim()).filter(Boolean);
+      let seatQty = Number(subscription.metadata.seatQty || 0);
       for (const item of subscription.items.data) {
         const priceId = item.price.id;
         const addon = addons.find((entry) => process.env[entry.priceEnv] === priceId);
-        if (addon?.id === "extra_seats") seatQty = item.quantity || 0;
-        else if (addon) enabled.push(addon.id);
+        if (addon?.id === "extra_seats") seatQty = item.quantity || seatQty;
+        else if (addon && !enabled.includes(addon.id)) enabled.push(addon.id);
       }
       const periodEnd = subscription.items.data[0]?.current_period_end;
       await prisma.workspaceBilling.update({
@@ -103,12 +103,16 @@ export async function POST(request: Request) {
           stripeSubscriptionId: subscription.id,
           stripeCustomerId: String(subscription.customer),
           status: statusMap[subscription.status] || "CANCELED",
-          trialEndsAt: subscription.trial_end ? new Date(subscription.trial_end * 1000) : undefined,
+          interval: subscription.metadata.interval === "year" ? "year" : "month",
           currentPeriodEnd: periodEnd ? new Date(periodEnd * 1000) : undefined,
           addons: enabled,
           seatQty,
           setupFeeChargedAt: subscription.metadata.setupFeeCharged === "true" ? new Date() : undefined,
         },
+      });
+      await prisma.workspaceBilling.updateMany({
+        where: { workspaceId, launchedAt: null, status: "ACTIVE" },
+        data: { launchedAt: new Date() },
       });
     }
   }
@@ -128,6 +132,8 @@ export async function POST(request: Request) {
         billingReason: invoice.billing_reason,
         invoiceAmountDue: invoice.amount_due,
         setupFeeCents: Number(subscription.metadata.setupFeeCents || billing?.setupFeeCents || 0),
+        interval: subscription.metadata.interval === "year" ? "year" : "month",
+        includedOnCheckout: subscription.metadata.includedOnCheckout === "true",
       });
       if (decision.addItem && invoice.id) {
         await stripe.invoiceItems.create({
@@ -135,7 +141,7 @@ export async function POST(request: Request) {
           invoice: invoice.id,
           amount: decision.amountCents,
           currency: "usd",
-          description: "PaidUp one-time setup fee",
+          description: "Done-for-you launch",
         });
         await stripe.subscriptions.update(subscription.id, {
           metadata: { ...subscription.metadata, setupFeeCharged: "true" },
@@ -162,19 +168,6 @@ export async function POST(request: Request) {
           data: { status: "PAST_DUE" },
         });
       }
-    }
-  }
-
-  if (event.type === "customer.subscription.trial_will_end") {
-    const subscription = event.data.object as Stripe.Subscription;
-    if (subscription.metadata.workspaceId) {
-      await prisma.activity.create({
-        data: {
-          workspaceId: subscription.metadata.workspaceId,
-          type: "billing.trial_ending",
-          message: "The PaidUp trial ends in a few days. The setup fee is added to the first paid invoice.",
-        },
-      });
     }
   }
 

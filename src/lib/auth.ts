@@ -47,7 +47,7 @@ export const auth = betterAuth({
       await sendEmail({
         to: user.email,
         subject: "Verify your PaidUp email",
-        text: `Confirm this address to open your 7-day trial.\n\n${url}`,
+        text: `Confirm this address to open your PaidUp workspace.\n\n${url}`,
       });
     },
   },

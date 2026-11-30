@@ -12,7 +12,9 @@ import { sendEmail, appUrl } from "@/lib/email";
 import { emitEvent } from "@/lib/outbound";
 import { recordPayment } from "@/lib/payments";
 import { appAccess, hasAddon, seatLimit, type BillingSnapshot } from "@/lib/features";
-import { addonCatalog, planCatalog, stripePriceId } from "@/lib/plans";
+import { addonCatalog, planCatalog } from "@/lib/plans";
+import { checkoutQuote } from "@/lib/billing-rules";
+import type Stripe from "stripe";
 import { getStripe, stripeConfigured } from "@/lib/stripe";
 import { encryptSecret } from "@/lib/crypto-box";
 import { generateApiKey } from "@/lib/api-auth";
@@ -66,7 +68,7 @@ export async function saveInvoice(input: {
 }) {
   const { workspace, billing, role } = await requireWorkspace();
   assertRole(role, ["OWNER", "ADMIN", "MEMBER"]);
-  if (!appAccess(snapshot(billing))) return { error: "Your trial has ended. Add a card on the upgrade page." };
+  if (!appAccess(snapshot(billing))) return { error: "Finish launch checkout before sending invoices." };
   const lines = parseLines(input.linesJson);
   if (!input.clientId || lines.length === 0) return { error: "Add a client and at least one line." };
   const plans = hasAddon(snapshot(billing), "payment_plans");
@@ -399,15 +401,31 @@ export async function startBillingCheckout(formData: FormData) {
   const { workspace, billing, role, session } = await requireWorkspace();
   assertRole(role, ["OWNER"]);
   const plan = planCatalog();
-  const selected = formData.getAll("addon").map(String);
+  const interval = formData.get("interval") === "year" ? "year" : "month";
+  const selected = formData.getAll("addon").map(String).filter((id) => id === "extra_seats" || id === "white_label") as string[];
   const seats = Number(formData.get("seats") || 0);
+  const quote = checkoutQuote({
+    interval,
+    monthlyCents: plan.monthlyCents + addonCatalog().filter((addon) => selected.includes(addon.id)).reduce((sum, addon) => sum + addon.monthlyCents * (addon.id === "extra_seats" ? Math.max(1, seats) : 1), 0),
+    setupFeeCents: billing?.setupFeeCents ?? plan.setupFeeCents,
+    alreadyCharged: Boolean(billing?.setupFeeChargedAt),
+  });
   if (!stripeConfigured()) {
-    await prisma.workspaceBilling.update({
-      where: { workspaceId: workspace.id },
-      data: { addons: selected, seatQty: seats },
-    });
-    revalidatePath("/billing");
-    return { error: "Stripe test keys aren't set, so add-ons were saved locally and no card was charged." };
+    if (process.env.DEMO_MODE === "true") {
+      await prisma.workspaceBilling.update({
+        where: { workspaceId: workspace.id },
+        data: {
+          status: "ACTIVE",
+          interval,
+          addons: selected,
+          seatQty: seats,
+          launchedAt: billing?.launchedAt ?? new Date(),
+          setupFeeChargedAt: quote.launchWaived ? billing?.setupFeeChargedAt : new Date(),
+        },
+      });
+      redirect("/billing?status=recorded");
+    }
+    return { error: "Card billing isn't set up yet. No charge was made." };
   }
   const stripe = getStripe();
   let customerId = billing?.stripeCustomerId;
@@ -420,37 +438,80 @@ export async function startBillingCheckout(formData: FormData) {
     customerId = customer.id;
     await prisma.workspaceBilling.update({ where: { workspaceId: workspace.id }, data: { stripeCustomerId: customerId } });
   }
-  const lineItems: { price: string; quantity: number }[] = [];
-  const planPrice = stripePriceId(plan.priceEnv);
-  if (!planPrice) return { error: "Set STRIPE_PRICE_PLAN to a test price id." };
-  lineItems.push({ price: planPrice, quantity: 1 });
-  for (const addon of addonCatalog()) {
-    if (!selected.includes(addon.id)) continue;
-    const price = stripePriceId(addon.priceEnv);
-    if (!price) return { error: `Set ${addon.priceEnv} to a test price id.` };
-    lineItems.push({ price, quantity: addon.id === "extra_seats" ? Math.max(1, seats) : 1 });
+  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+    {
+      quantity: 1,
+      price_data: {
+        currency: "usd",
+        unit_amount: quote.planCents,
+        recurring: { interval },
+        product_data: { name: interval === "year" ? "PaidUp Pro, annual" : "PaidUp Pro" },
+      },
+    },
+  ];
+  if (quote.launchCents > 0) {
+    lineItems.push({
+      quantity: 1,
+      price_data: {
+        currency: "usd",
+        unit_amount: quote.launchCents,
+        product_data: { name: plan.setupName },
+      },
+    });
   }
-  const trialEnd = billing?.trialEndsAt && billing.trialEndsAt.getTime() > Date.now()
-    ? Math.floor(billing.trialEndsAt.getTime() / 1000)
-    : undefined;
   const checkout = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer: customerId,
     line_items: lineItems,
     success_url: `${appUrl()}/billing?status=success`,
-    cancel_url: `${appUrl()}/billing?status=cancel`,
+    cancel_url: `${appUrl()}/checkout?status=cancel`,
     metadata: { workspaceId: workspace.id },
     subscription_data: {
-      trial_end: trialEnd,
       metadata: {
         workspaceId: workspace.id,
+        interval,
         setupFeeCents: String(billing?.setupFeeCents ?? plan.setupFeeCents),
-        setupFeeCharged: billing?.setupFeeChargedAt ? "true" : "false",
+        setupFeeCharged: quote.launchCents > 0 || billing?.setupFeeChargedAt ? "true" : "false",
+        includedOnCheckout: quote.launchCents > 0 ? "true" : "false",
+        addons: selected.join(","),
+        seatQty: String(selected.includes("extra_seats") ? seats : 0),
       },
     },
   });
-  if (!checkout.url) return { error: "Stripe did not return a checkout URL." };
+  if (!checkout.url) return { error: "Checkout did not open." };
   redirect(checkout.url);
+}
+
+export async function applyFreeMonths() {
+  const { workspace, billing, role } = await requireWorkspace();
+  assertRole(role, ["OWNER"]);
+  if (!billing) return;
+  await prisma.workspaceBilling.update({
+    where: { workspaceId: workspace.id },
+    data: { freeMonthsApplied: true, freeMonthsAppliedAt: new Date() },
+  });
+  await prisma.activity.create({
+    data: {
+      workspaceId: workspace.id,
+      type: "billing.guarantee",
+      message: "Internal flag: the next 3 months of PaidUp Pro are free under the 60-day guarantee.",
+    },
+  });
+  revalidatePath("/billing");
+  revalidatePath("/dashboard");
+}
+
+export async function applyForDoneForYou(formData: FormData) {
+  const name = String(formData.get("name") || "").trim();
+  const email = String(formData.get("email") || "").trim();
+  const company = String(formData.get("company") || "").trim();
+  const phone = String(formData.get("phone") || "").trim();
+  const note = String(formData.get("note") || "").trim();
+  if (!name || !email || !company) return;
+  await prisma.salesLead.create({
+    data: { kind: "done-for-you", name, email, company, phone: phone || null, note: note || null },
+  });
+  redirect("/done-for-you?sent=1");
 }
 
 export async function openBillingPortal() {
@@ -553,7 +614,7 @@ export async function plaidSync(id: string) {
 export async function mergeLink() {
   const { workspace, role, session, billing } = await requireWorkspace();
   assertRole(role, ["OWNER", "ADMIN"]);
-  if (!hasAddon(snapshot(billing), "qbo_sync")) return { error: "Accounting sync is an add-on. It's included during the trial." };
+  if (!hasAddon(snapshot(billing), "qbo_sync")) return { error: "Accounting sync is included with PaidUp Pro." };
   const linkToken = await createMergeLinkToken({
     originId: workspace.id,
     org: workspace.name,
@@ -574,7 +635,7 @@ export async function mergeExchange(publicToken: string) {
 export async function startQbo() {
   const { workspace, role, billing } = await requireWorkspace();
   assertRole(role, ["OWNER"]);
-  if (!hasAddon(snapshot(billing), "qbo_sync")) return { error: "Accounting sync is included on the trial and as an add-on after." };
+  if (!hasAddon(snapshot(billing), "qbo_sync")) return { error: "Accounting sync is included with PaidUp Pro." };
   const state = randomToken(12);
   const jar = await cookies();
   jar.set("paidup_qbo_state", state, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 600 });

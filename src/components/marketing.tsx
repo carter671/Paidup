@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site-footer";
 import { HeroInvoice } from "@/components/hero-invoice";
-import { addonCatalog, planCatalog } from "@/lib/plans";
+import { addonCatalog, bonusStack, planCatalog, scarcityCopy } from "@/lib/plans";
 import { moneyWhole } from "@/lib/format";
 
 const faqs = [
   {
-    q: "When does the setup fee hit?",
-    a: "Not up front. The 7-day trial starts when you create the workspace. The one-time setup fee is added to the first invoice after the trial converts, together with the $199 monthly plan.",
+    q: "When is the launch fee charged?",
+    a: "On the monthly plan, the done-for-you launch is charged at signup with the first month. On the annual plan it is waived. Annual is 12 times the monthly price, with no extra discount.",
   },
   {
     q: "Where does my client's money go?",
@@ -29,7 +29,8 @@ const faqs = [
 
 export function MarketingHome() {
   const plan = planCatalog();
-  const addons = addonCatalog();
+  const scarcity = scarcityCopy();
+  const bonuses = bonusStack();
   return (
     <div className="bg-cream-50 text-ink">
       <SiteHeader />
@@ -46,17 +47,46 @@ export function MarketingHome() {
             </ul>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/signup" className="inline-flex h-12 items-center rounded-[10px] bg-green-600 px-5 text-[15px] font-medium text-white hover:bg-green-700">
-                Start free trial
+                Start launch
               </Link>
-              <a href="#how" className="inline-flex h-12 items-center rounded-[10px] border border-cream-300 bg-white px-5 text-[15px] font-medium">
-                See how it works
+              <a href="#offer" className="inline-flex h-12 items-center rounded-[10px] border border-cream-300 bg-white px-5 text-[15px] font-medium">
+                See the offer
               </a>
             </div>
-            <p className="mt-4 text-[13px] text-mute">{plan.trialDays} days free. Card collected only when you decide to continue.</p>
+            <p className="mt-4 text-[13px] text-mute">Get paid 2× faster in 60 days, or your next 3 months are free. <Link href="/guarantee" className="underline-offset-4 hover:underline">Read the draft terms.</Link></p>
           </div>
           <HeroInvoice />
         </section>
 
+        <section id="offer" className="border-y border-cream-200 bg-white">
+          <div className="mx-auto grid max-w-[1200px] gap-12 px-6 py-20 lg:grid-cols-[0.9fr_1.1fr]">
+            <div>
+              <p className="text-[12px] uppercase tracking-[0.06em] text-mute">PaidUp Pro</p>
+              <p className="num mt-3 text-[44px] leading-[50px] font-bold">{moneyWhole(plan.monthlyCents)}<span className="text-[18px] font-semibold text-secondary">/mo</span></p>
+              <p className="mt-3 text-[16px] text-secondary">Or {moneyWhole(plan.annualCents)} a year. That is 12 × {moneyWhole(plan.monthlyCents)}, with no extra discount. The {moneyWhole(plan.setupFeeCents)} {plan.setupName.toLowerCase()} is waived on annual and charged at signup on monthly.</p>
+              <p className="mt-4 text-[15px]">Onboarding {scarcity.cap} contractors a month.{scarcity.spotsLeft == null ? "" : ` ${scarcity.spotsLeft} spots left this month.`}</p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link href="/signup" className="inline-flex h-12 items-center rounded-[10px] bg-green-600 px-5 font-medium text-white">Start launch</Link>
+                <Link href="/pricing" className="inline-flex h-12 items-center rounded-[10px] border border-cream-300 px-5">Full pricing</Link>
+              </div>
+            </div>
+            <div>
+              <h2 className="text-[24px] font-bold">Included at launch</h2>
+              <ul className="mt-4 divide-y divide-cream-200 border-y border-cream-200">
+                {bonuses.map((bonus) => (
+                  <li key={bonus.id} className="flex items-start justify-between gap-6 py-3">
+                    <div>
+                      <p className="font-medium">{bonus.name}</p>
+                      <p className="text-[14px] text-secondary">{bonus.detail}</p>
+                    </div>
+                    {bonus.valueCents != null ? <p className="num text-[14px]">{moneyWhole(bonus.valueCents)} value</p> : null}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-[13px] text-mute">Dollar values show only after they are set. Nothing on this list is a made-up price.</p>
+            </div>
+          </div>
+        </section>
         <section className="border-y border-cream-200">
           <p className="mx-auto max-w-[1200px] px-6 py-6 text-[15px] text-secondary">
             Built for subcontractors, small GCs, remodelers, and dumpster roll-off.
@@ -174,7 +204,7 @@ export function MarketingHome() {
                 <p className="border-l border-cream-200 px-5 py-3">PaidUp</p>
               </div>
               {[
-                ["Simple Start $38, Essentials $85, Plus $140, Advanced $340 a month. Intuit's pricing page.", "$199 a month, 7-day trial, setup fee on the first paid invoice."],
+                ["Simple Start $38, Essentials $85, Plus $140, Advanced $340 a month. Intuit's pricing page.", `${moneyWhole(plan.monthlyCents)} a month, or 12 × that for the year. The launch fee is charged on monthly and waived on annual.`],
                 ["AIA-style progress invoices, WIP, and change orders are on Advanced at $340. Intuit's Advanced page for subcontractors.", "Draws, retainage, change orders, and lien waivers are in the plan."],
                 ["Retainage, a schedule of values, and G702/G703 are listed as beta in Intuit Enterprise Suite.", "G702/G703-style output and retainage receivable and payable are in the plan."],
                 ["Invoice card 2.99%, ACH 1%. QuickBooks Payments rates page.", "Pay links default to bank transfer at $2,500 and up. Stripe's published ACH rate is 0.8% capped at $5."],
@@ -209,7 +239,7 @@ export function MarketingHome() {
           <div className="mx-auto flex max-w-[1200px] flex-wrap items-end justify-between gap-6 px-6 py-20">
             <h2 className="max-w-[640px] text-[32px] leading-[38px] font-bold">Open the books. Send the invoice today.</h2>
             <Link href="/signup" className="inline-flex h-12 items-center rounded-[10px] bg-green-600 px-5 font-medium text-white hover:bg-green-700">
-              Start free trial
+              Start launch
             </Link>
           </div>
         </section>
@@ -222,39 +252,56 @@ export function MarketingHome() {
 export function PricingBlock() {
   const plan = planCatalog();
   const addons = addonCatalog();
+  const scarcity = scarcityCopy();
+  const bonuses = bonusStack();
   return (
     <section id="pricing" className="border-t border-cream-200 bg-white">
-      <div className="mx-auto grid max-w-[1200px] gap-12 px-6 py-24 lg:grid-cols-[360px_1fr]">
-        <div>
-          <h2 className="text-[32px] leading-[38px] font-bold">Pricing</h2>
-          <div className="mt-6 rounded-[16px] border border-cream-200 p-6">
-            <p className="text-[14px] text-secondary">PaidUp</p>
+      <div className="mx-auto max-w-[1200px] px-6 py-24">
+        <h2 className="text-[32px] leading-[38px] font-bold">Pricing</h2>
+        <p className="mt-3 max-w-[640px] text-secondary">Onboarding {scarcity.cap} contractors a month.{scarcity.spotsLeft == null ? "" : ` ${scarcity.spotsLeft} spots left this month.`}</p>
+        <div className="mt-8 grid gap-4 lg:grid-cols-2">
+          <div className="rounded-[16px] border border-cream-200 p-6">
+            <p className="text-[14px] text-secondary">PaidUp Pro, monthly</p>
             <p className="num mt-2 text-[44px] leading-[50px] font-bold">{moneyWhole(plan.monthlyCents)}<span className="text-[18px] font-semibold text-secondary">/mo</span></p>
-            <p className="mt-3 text-[15px] text-secondary">
-              {plan.trialDays}-day free trial, {moneyWhole(plan.setupFeeCents)} setup billed with your first invoice.
-            </p>
-            <p className="mt-3 text-[14px] text-mute">{plan.seatsIncluded} seats included.</p>
-            <Link
-              href="/signup"
-              className="mt-6 flex h-11 w-full items-center justify-center rounded-[10px] bg-green-600 px-5 text-[15px] font-medium text-white hover:bg-green-700"
-            >
-              Start free trial
-            </Link>
+            <p className="mt-3 text-[15px] text-secondary">{moneyWhole(plan.setupFeeCents)} {plan.setupName.toLowerCase()} charged at signup.</p>
+            <Link href="/signup" className="mt-6 flex h-11 w-full items-center justify-center rounded-[10px] bg-green-600 px-5 text-[15px] font-medium text-white">Start launch</Link>
+          </div>
+          <div className="rounded-[16px] border border-cream-200 p-6">
+            <p className="text-[14px] text-secondary">PaidUp Pro, annual</p>
+            <p className="num mt-2 text-[44px] leading-[50px] font-bold">{moneyWhole(plan.annualCents)}<span className="text-[18px] font-semibold text-secondary">/yr</span></p>
+            <p className="mt-3 text-[15px] text-secondary">12 × {moneyWhole(plan.monthlyCents)}. No extra discount. Launch fee waived.</p>
+            <Link href="/signup" className="mt-6 flex h-11 w-full items-center justify-center rounded-[10px] border border-cream-300 px-5 text-[15px] font-medium">Start launch, annual</Link>
           </div>
         </div>
-        <div>
-          <h3 className="text-[18px] font-semibold">Add-ons</h3>
-          <ul className="mt-4 divide-y divide-cream-200 border-y border-cream-200">
-            {addons.map((addon) => (
-              <li key={addon.id} className="flex items-start justify-between gap-6 py-4">
-                <div>
-                  <p className="font-medium">{addon.name}</p>
-                  <p className="mt-1 max-w-[460px] text-[14px] text-secondary">{addon.detail}</p>
-                </div>
-                <p className="num shrink-0 text-[15px]">{moneyWhole(addon.monthlyCents)}{addon.unit ? " each" : ""}/mo</p>
-              </li>
-            ))}
-          </ul>
+        <h3 className="mt-10 text-[18px] font-semibold">Included</h3>
+        <ul className="mt-4 divide-y divide-cream-200 border-y border-cream-200">
+          {bonuses.map((bonus) => (
+            <li key={bonus.id} className="flex items-start justify-between gap-6 py-4">
+              <div>
+                <p className="font-medium">{bonus.name}</p>
+                <p className="mt-1 text-[14px] text-secondary">{bonus.detail}</p>
+              </div>
+              {bonus.valueCents != null ? <p className="num">{moneyWhole(bonus.valueCents)} value</p> : null}
+            </li>
+          ))}
+        </ul>
+        <h3 className="mt-10 text-[18px] font-semibold">Still optional</h3>
+        <ul className="mt-4 divide-y divide-cream-200 border-y border-cream-200">
+          {addons.map((addon) => (
+            <li key={addon.id} className="flex items-start justify-between gap-6 py-4">
+              <div>
+                <p className="font-medium">{addon.name}</p>
+                <p className="mt-1 text-[14px] text-secondary">{addon.detail}</p>
+              </div>
+              <p className="num">{moneyWhole(addon.monthlyCents)}/mo</p>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-10 rounded-[16px] border border-cream-200 p-6">
+          <p className="text-[14px] text-secondary">PaidUp Done-For-You</p>
+          <p className="num mt-2 text-[36px] font-bold">{moneyWhole(plan.dfyMonthlyCents)}<span className="text-[18px] font-semibold text-secondary">/mo</span></p>
+          <p className="mt-3 max-w-[560px] text-[15px] text-secondary">We run collections and the books. Apply, and we book the call. This is not a self-serve checkout.</p>
+          <Link href="/done-for-you" className="mt-6 inline-flex h-11 items-center rounded-[10px] border border-cream-300 px-5">Book a call</Link>
         </div>
       </div>
     </section>

@@ -23,7 +23,7 @@ const links = [
 
 const account = [
   { href: "/settings", label: "Settings", icon: Settings },
-  { href: "/billing", label: "Upgrade", icon: CreditCard },
+  { href: "/billing", label: "Billing", icon: CreditCard },
 ];
 
 export function AppShell({

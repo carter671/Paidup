@@ -1,7 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
-import { appAccess, trialIsOpen } from "@/lib/features";
+import { appAccess } from "@/lib/features";
+import { planCatalog } from "@/lib/plans";
+import { moneyWhole } from "@/lib/format";
 import { prisma } from "@/lib/db";
 import { requireWorkspace } from "@/lib/tenant";
 import { switchWorkspace } from "@/server/actions";
@@ -15,14 +17,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const snap = billing
     ? { status: billing.status, trialEndsAt: billing.trialEndsAt, addons: billing.addons, seatQty: billing.seatQty }
     : null;
+  const plan = planCatalog();
   let banner: string | null = null;
-  if (snap && trialIsOpen(snap) && snap.trialEndsAt) {
-    const days = Math.max(0, Math.ceil((snap.trialEndsAt.getTime() - Date.now()) / 86400000));
-    banner = `Trial: ${days} day${days === 1 ? "" : "s"} left. The setup fee is added to the first invoice, not charged today.`;
-  } else if (snap && !appAccess(snap)) {
-    banner = "The trial has ended. Upgrade to keep sending invoices.";
-  } else if (snap?.status === "PAST_DUE") {
+  if (snap?.status === "PAST_DUE") {
     banner = "The last PaidUp payment failed. Update the card in the billing portal.";
+  } else if (snap && !appAccess(snap)) {
+    banner = `Launch isn't paid yet. Monthly is ${moneyWhole(plan.monthlyCents)} plus the ${moneyWhole(plan.setupFeeCents)} launch, or pay annually and the launch fee is waived.`;
   }
   const memberships = await prisma.membership.findMany({
     where: { userId: session.user.id },

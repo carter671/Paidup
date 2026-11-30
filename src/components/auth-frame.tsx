@@ -8,7 +8,7 @@ export function AuthFrame({ title, lede, children }: { title: string; lede: stri
         <div className="px-8">
           <Link href="/" className="block w-fit"><Logo tone="cream" height={32} /></Link>
           <p className="mt-12 max-w-[340px] text-[20px] leading-[30px] font-semibold">Invoices, payments, and follow-ups for contractors who would rather be on the job.</p>
-          <p className="mt-4 max-w-[340px] text-[14px] leading-5 text-cream-200">7-day free trial. The setup fee is added to your first invoice.</p>
+          <p className="mt-4 max-w-[340px] text-[14px] leading-5 text-cream-200">Get paid 2× faster in 60 days, or the next 3 months are free.</p>
         </div>
         {/* Wider than the panel on purpose: it bleeds off the right edge. */}
         <div className="mt-auto hidden pt-12 pb-12 pl-8 lg:block">

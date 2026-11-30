@@ -3,7 +3,6 @@ import { DEFAULT_CHART } from "@/lib/categorize";
 import { seatLimit, type BillingSnapshot } from "@/lib/features";
 import { slugify } from "@/lib/format";
 import { randomToken } from "@/lib/ids";
-import { trialEndsAt } from "@/lib/billing-rules";
 import { planCatalog } from "@/lib/plans";
 import { DEFAULT_REMINDER_STEPS } from "@/lib/reminders";
 
@@ -23,8 +22,8 @@ export async function createTrialWorkspace(
       email: user.email,
       billing: {
         create: {
-          status: "TRIALING",
-          trialEndsAt: trialEndsAt(new Date(), plan.trialDays),
+          status: "NONE",
+          interval: "month",
           setupFeeCents: plan.setupFeeCents,
         },
       },
@@ -34,7 +33,7 @@ export async function createTrialWorkspace(
       activities: {
         create: {
           type: "workspace.created",
-          message: `${name} started a ${plan.trialDays}-day PaidUp trial.`,
+          message: `${name} opened a workspace. Launch checkout is the next step.`,
         },
       },
     },

@@ -1,5 +1,5 @@
 import type { BillingStatus } from "@prisma/client";
-import type { AddonId } from "@/lib/plans";
+import { INCLUDED_WITH_PRO, type AddonId } from "@/lib/plans";
 
 export type BillingSnapshot = {
   status: BillingStatus;
@@ -8,27 +8,20 @@ export type BillingSnapshot = {
   seatQty: number;
 };
 
-export function trialIsOpen(billing: BillingSnapshot, now = new Date()): boolean {
-  return billing.status === "TRIALING" && !!billing.trialEndsAt && billing.trialEndsAt.getTime() > now.getTime();
-}
-
-export function appAccess(billing: BillingSnapshot | null, now = new Date()): boolean {
+export function appAccess(billing: BillingSnapshot | null): boolean {
   if (!billing) return false;
-  if (trialIsOpen(billing, now)) return true;
   return billing.status === "ACTIVE" || billing.status === "PAST_DUE";
 }
 
-export function hasAddon(billing: BillingSnapshot | null, addon: AddonId, now = new Date()): boolean {
-  if (!billing) return false;
-  // White-label changes the pay page, so it stays opt-in even during the trial.
-  if (addon !== "white_label" && trialIsOpen(billing, now)) return true;
-  if (billing.status !== "ACTIVE" && billing.status !== "PAST_DUE" && !trialIsOpen(billing, now)) return false;
+export function hasAddon(billing: BillingSnapshot | null, addon: AddonId): boolean {
+  if (!billing || !appAccess(billing)) return false;
+  if (INCLUDED_WITH_PRO.includes(addon)) return true;
   return billing.addons.includes(addon);
 }
 
-export function seatLimit(billing: BillingSnapshot | null, now = new Date()): number {
+export function seatLimit(billing: BillingSnapshot | null): number {
   const base = 3;
   if (!billing) return base;
-  if (!hasAddon(billing, "extra_seats", now)) return base;
+  if (!hasAddon(billing, "extra_seats")) return base;
   return base + Math.max(0, billing.seatQty);
 }
