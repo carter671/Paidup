@@ -44,7 +44,7 @@ export function UpgradeForm({
       </div>
       <ul>
         {lines.map((addon) => (
-          <li key={addon.id} className="flex items-start gap-3 border-b border-cream-200 px-5 py-4">
+          <li key={addon.id} className="flex items-center gap-3 border-b border-cream-200 px-5 py-4">
             <input
               type="checkbox"
               name="addon"
@@ -53,14 +53,31 @@ export function UpgradeForm({
               onChange={(event) => {
                 setPicked(event.target.checked ? [...picked, addon.id] : picked.filter((id) => id !== addon.id));
               }}
-              className="mt-1"
+              className="self-start mt-1"
             />
             <div className="flex-1">
               <p className="font-medium">{addon.name}</p>
               <p className="text-[14px] text-secondary">{addon.detail}</p>
             </div>
-            <p className="num text-[14px]">
-              {addon.id === "extra_seats" && addon.on ? `${addon.qty} × ${money(addon.monthlyCents)} = ${money(addon.amount)}` : money(addon.on ? addon.monthlyCents : 0)}
+            {addon.id === "extra_seats" ? (
+              <label className="flex items-center gap-2 text-[13px] text-secondary">
+                <span className="sr-only">Number of extra seats</span>
+                <input
+                  name="seats"
+                  type="number"
+                  min={0}
+                  value={seats}
+                  disabled={!addon.on}
+                  onChange={(event) => setSeats(Number(event.target.value || 0))}
+                  className="num h-11 w-20 rounded-[10px] border border-cream-300 bg-white px-3 text-[15px] text-ink disabled:bg-cream-50 disabled:text-mute"
+                />
+                seats
+              </label>
+            ) : null}
+            <p className={`num min-w-[150px] text-right text-[14px] ${addon.on ? "text-ink" : "text-mute"}`}>
+              {addon.id === "extra_seats" && addon.on
+                ? `${addon.qty} × ${money(addon.monthlyCents)} = ${money(addon.amount)}`
+                : `${money(addon.monthlyCents)}${addon.unit ? ` / ${addon.unit.replace(" / month", "")}` : ""}`}
             </p>
           </li>
         ))}
@@ -69,18 +86,7 @@ export function UpgradeForm({
         <p className="font-medium">Monthly total</p>
         <p className="num text-[20px] font-semibold">{money(total)}</p>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-        <label className="text-[14px]">
-          Extra seats
-          <input
-            name="seats"
-            type="number"
-            min={0}
-            value={seats}
-            onChange={(event) => setSeats(Number(event.target.value || 0))}
-            className="num ml-2 h-11 w-20 rounded-[10px] border border-cream-300 px-2"
-          />
-        </label>
+      <div className="flex flex-wrap items-center justify-end gap-3 px-5 py-4">
         <button className="h-11 rounded-[10px] bg-green-600 px-5 text-white" type="submit">
           {stripeReady ? "Continue" : "Update plan"}
         </button>
