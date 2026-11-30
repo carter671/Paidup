@@ -199,6 +199,12 @@ export function PricingBlock() {
               {plan.trialDays}-day free trial, {moneyWhole(plan.setupFeeCents)} setup billed with your first invoice.
             </p>
             <p className="mt-3 text-[14px] text-mute">{plan.seatsIncluded} seats included.</p>
+            <Link
+              href="/signup"
+              className="mt-6 flex h-11 w-full items-center justify-center rounded-[10px] bg-green-600 px-5 text-[15px] font-medium text-white hover:bg-green-700"
+            >
+              Start free trial
+            </Link>
           </div>
         </div>
         <div>
