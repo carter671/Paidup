@@ -1,0 +1,10 @@
+node_modules
+.next
+tsconfig.tsbuildinfo
+.env
+.env.local
+*.log
+dist
+coverage
+.DS_Store
+/prisma/*.db

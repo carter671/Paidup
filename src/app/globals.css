@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --color-green-600: #16a34a;
+  --color-green-700: #15803d;
+  --color-green-800: #166534;
+  --color-green-50: #f0fdf4;
+  --color-green-100: #dcfce7;
+  --color-ink: #1c1a17;
+  --color-cream-50: #fbf5ea;
+  --color-cream-100: #f4eee2;
+  --color-cream-200: #e7e0d3;
+  --color-cream-300: #d3cabb;
+  --color-mute: #8a8276;
+  --color-secondary: #4a453e;
+  --color-canvas: #faf8f4;
+  --color-due: #b45309;
+  --color-due-bg: #fef3c7;
+  --color-overdue: #b91c1c;
+  --color-overdue-bg: #fee2e2;
+  --color-sent: #1d4ed8;
+  --color-sent-bg: #dbeafe;
+  --font-display: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
+  --font-sans: var(--font-inter), Inter, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --shadow-card: 0 1px 2px rgba(28, 26, 23, 0.06);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-cream-50);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+h1, h2, h3, .display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "cv11" 1;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+::selection {
+  background: #dcfce7;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.5s ease both;
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}

@@ -1,0 +1,561 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String       @id @default(cuid())
+  name          String
+  email         String       @unique
+  emailVerified Boolean      @default(false)
+  image         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  memberships   Membership[]
+  invitesSent   Invite[]     @relation("InviteSender")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model Workspace {
+  id                String   @id @default(cuid())
+  name              String
+  slug              String   @unique
+  trade             String   @default("contractor")
+  email             String
+  phone             String?
+  address           String?
+  brandColor        String   @default("#16A34A")
+  paymentTermsDays  Int      @default(14)
+  defaultTaxBps     Int      @default(0)
+  nextInvoiceNumber Int      @default(1042)
+  demo              Boolean  @default(false)
+  stripeAccountId   String?
+  chargesEnabled    Boolean  @default(false)
+  payoutsEnabled    Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  members        Membership[]
+  invites        Invite[]
+  clients        Client[]
+  invoices       Invoice[]
+  payments       Payment[]
+  reminders      ReminderTouch[]
+  reminderConfig ReminderConfig?
+  ledger         LedgerAccount[]
+  bankTxns       BankTransaction[]
+  bankAccounts   BankAccount[]
+  activities     Activity[]
+  billing        WorkspaceBilling?
+  schedules      RecurringSchedule[]
+  briefs         DailyBrief[]
+  connections    IntegrationConnection[]
+  syncLogs       SyncLog[]
+  apiKeys        ApiKey[]
+  webhooks       OutboundWebhook[]
+  aiUsage        AiUsage[]
+  emailLogs      EmailLog[]
+  importMaps     ImportMapping[]
+}
+
+model Membership {
+  id          String    @id @default(cuid())
+  userId      String
+  workspaceId String
+  role        Role      @default(MEMBER)
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+  @@index([workspaceId])
+}
+
+model Invite {
+  id          String    @id @default(cuid())
+  email       String
+  workspaceId String
+  role        Role      @default(MEMBER)
+  token       String    @unique
+  senderId    String
+  acceptedAt  DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  sender      User      @relation("InviteSender", fields: [senderId], references: [id])
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([email])
+}
+
+model Client {
+  id               String    @id @default(cuid())
+  workspaceId      String
+  name             String
+  email            String
+  phone            String?
+  contactName      String?
+  address          String?
+  paymentTermsDays Int       @default(14)
+  notes            String?
+  archived         Boolean   @default(false)
+  externalSource   String?
+  externalId       String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invoices         Invoice[]
+
+  @@index([workspaceId])
+  @@index([workspaceId, externalSource, externalId])
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  VIEWED
+  OVERDUE
+  PARTIAL
+  PAID
+  VOID
+}
+
+enum DiscountType {
+  NONE
+  PERCENT
+  FIXED
+}
+
+model Invoice {
+  id               String         @id @default(cuid())
+  workspaceId      String
+  clientId         String
+  number           String
+  status           InvoiceStatus  @default(DRAFT)
+  issueDate        DateTime
+  dueDate          DateTime
+  currency         String         @default("usd")
+  taxRateBps       Int            @default(0)
+  discountType     DiscountType   @default(NONE)
+  discountValue    Int            @default(0)
+  notes            String?
+  publicToken      String         @unique
+  sentAt           DateTime?
+  viewedAt         DateTime?
+  paidAt           DateTime?
+  scheduleId       String?
+  installmentCount Int            @default(1)
+  lateFeeBps       Int            @default(0)
+  lateFeeApplied   Boolean        @default(false)
+  externalSource   String?
+  externalId       String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  workspace        Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  client           Client         @relation(fields: [clientId], references: [id])
+  schedule         RecurringSchedule? @relation(fields: [scheduleId], references: [id])
+  lines            InvoiceLine[]
+  payments         Payment[]
+  reminders        ReminderTouch[]
+
+  @@unique([workspaceId, number])
+  @@index([workspaceId, status])
+  @@index([clientId])
+}
+
+model InvoiceLine {
+  id                 String  @id @default(cuid())
+  invoiceId          String
+  description        String
+  quantityHundredths Int
+  unitAmountCents    Int
+  sort               Int     @default(0)
+  invoice            Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+enum PaymentMethod {
+  CARD
+  ACH
+  MANUAL
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+model Payment {
+  id                    String        @id @default(cuid())
+  workspaceId           String
+  invoiceId             String
+  amountCents           Int
+  method                PaymentMethod
+  status                PaymentStatus
+  stripePaymentIntentId String?       @unique
+  stripeChargeId        String?
+  receiptNumber         String?
+  note                  String?
+  paidAt                DateTime      @default(now())
+  createdAt             DateTime      @default(now())
+  workspace             Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invoice               Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([invoiceId])
+}
+
+model RecurringSchedule {
+  id            String    @id @default(cuid())
+  workspaceId   String
+  clientId      String
+  interval      String
+  intervalCount Int       @default(1)
+  nextRunOn     DateTime
+  active        Boolean   @default(true)
+  autoSend      Boolean   @default(true)
+  templateJson  Json
+  createdAt     DateTime  @default(now())
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invoices      Invoice[]
+
+  @@index([workspaceId, nextRunOn])
+}
+
+model ReminderConfig {
+  id          String    @id @default(cuid())
+  workspaceId String    @unique
+  enabled     Boolean   @default(true)
+  steps       Json
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model ReminderTouch {
+  id          String    @id @default(cuid())
+  workspaceId String
+  invoiceId   String
+  day         Int
+  channel     String    @default("email")
+  subject     String
+  body        String
+  status      String
+  providerId  String?
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invoice     Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@unique([invoiceId, day])
+  @@index([workspaceId])
+}
+
+enum AccountType {
+  INCOME
+  EXPENSE
+  ASSET
+  LIABILITY
+  EQUITY
+}
+
+model LedgerAccount {
+  id          String      @id @default(cuid())
+  workspaceId String
+  code        String
+  name        String
+  type        AccountType
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  txns        BankTransaction[]
+
+  @@unique([workspaceId, code])
+}
+
+enum TxnStatus {
+  UNREVIEWED
+  CONFIRMED
+}
+
+model BankAccount {
+  id            String    @id @default(cuid())
+  workspaceId   String
+  connectionId  String?
+  externalId    String
+  name          String
+  mask          String?
+  type          String?
+  subtype       String?
+  currentCents  Int?
+  availableCents Int?
+  currency      String    @default("usd")
+  updatedAt     DateTime  @updatedAt
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  connection    IntegrationConnection? @relation(fields: [connectionId], references: [id])
+  txns          BankTransaction[]
+
+  @@unique([workspaceId, externalId])
+  @@index([connectionId])
+}
+
+model BankTransaction {
+  id               String      @id @default(cuid())
+  workspaceId      String
+  bankAccountId    String?
+  postedOn         DateTime
+  description      String
+  amountCents      Int
+  source           String      @default("csv")
+  externalId       String?
+  ledgerAccountId  String?
+  confidence       Int?
+  status           TxnStatus   @default(UNREVIEWED)
+  matchedInvoiceId String?
+  matchConfidence  Int?
+  createdAt        DateTime    @default(now())
+  workspace        Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  bankAccount      BankAccount? @relation(fields: [bankAccountId], references: [id])
+  ledgerAccount    LedgerAccount? @relation(fields: [ledgerAccountId], references: [id])
+
+  @@index([workspaceId, status])
+  @@index([workspaceId, source, externalId])
+}
+
+model Activity {
+  id          String    @id @default(cuid())
+  workspaceId String
+  type        String
+  message     String
+  entityType  String?
+  entityId    String?
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+enum BillingStatus {
+  NONE
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  UNPAID
+}
+
+model WorkspaceBilling {
+  id                   String        @id @default(cuid())
+  workspaceId          String        @unique
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  status               BillingStatus @default(TRIALING)
+  trialEndsAt          DateTime?
+  currentPeriodEnd     DateTime?
+  setupFeeCents        Int           @default(49900)
+  setupFeeChargedAt    DateTime?
+  seatQty              Int           @default(0)
+  addons               String[]
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  workspace            Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model DailyBrief {
+  id          String    @id @default(cuid())
+  workspaceId String
+  briefDate   DateTime
+  content     Json
+  source      String
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, briefDate])
+}
+
+model EmailLog {
+  id          String     @id @default(cuid())
+  workspaceId String?
+  to          String
+  subject     String
+  body        String
+  provider    String
+  status      String
+  createdAt   DateTime   @default(now())
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+}
+
+model AiUsage {
+  id                      String    @id @default(cuid())
+  workspaceId             String
+  provider                String
+  model                   String
+  task                    String
+  promptTokens            Int       @default(0)
+  completionTokens        Int       @default(0)
+  totalTokens             Int       @default(0)
+  estimatedCostMicrousd   Int       @default(0)
+  fallback                Boolean   @default(false)
+  createdAt               DateTime  @default(now())
+  workspace               Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+enum ConnectionStatus {
+  CONNECTED
+  NEEDS_RECONNECT
+  ERROR
+  DISCONNECTED
+}
+
+model IntegrationConnection {
+  id              String           @id @default(cuid())
+  workspaceId     String
+  provider        String
+  status          ConnectionStatus @default(CONNECTED)
+  externalId      String
+  accessTokenEnc  String?
+  refreshTokenEnc String?
+  cursor          String?
+  label           String?
+  lastSyncAt      DateTime?
+  lastError       String?
+  metadata        Json?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  workspace       Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  accounts        BankAccount[]
+
+  @@unique([workspaceId, provider, externalId])
+  @@index([workspaceId])
+}
+
+model SyncLog {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  connectionId String?
+  provider     String
+  action       String
+  status       String
+  message      String
+  createdAt    DateTime  @default(now())
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  workspaceId String
+  name        String
+  prefix      String
+  hash        String    @unique
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+model OutboundWebhook {
+  id          String            @id @default(cuid())
+  workspaceId String
+  url         String
+  secretEnc   String
+  events      String[]
+  enabled     Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deliveries  WebhookDelivery[]
+
+  @@index([workspaceId])
+}
+
+model WebhookDelivery {
+  id           String          @id @default(cuid())
+  webhookId    String
+  event        String
+  status       String
+  responseCode Int?
+  error        String?
+  createdAt    DateTime        @default(now())
+  webhook      OutboundWebhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@index([webhookId, createdAt])
+}
+
+model ImportMapping {
+  id          String    @id @default(cuid())
+  workspaceId String
+  name        String
+  entity      String
+  mapping     Json
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model JobRun {
+  id         String    @id @default(cuid())
+  name       String
+  status     String
+  detail     String?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+}
