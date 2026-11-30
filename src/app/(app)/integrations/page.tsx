@@ -24,7 +24,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
   return (
     <div>
       <PageHeader title="Integrations" lede="Bank accounts, accounting software, and the other tools you already use." />
-      {params.error ? <p className="mb-4 text-[14px] text-overdue">The connection didn't finish. Check the sandbox keys and try again.</p> : null}
+      {params.error ? <p className="mb-4 text-[14px] text-overdue">We couldn't connect right now. Try again, or contact support.</p> : null}
       {params.connected ? <p className="mb-4 text-[14px] text-green-800">Connected.</p> : null}
       <section className="grid gap-4 lg:grid-cols-3">
         <article className="rounded-[10px] border border-cream-200 bg-white p-5">

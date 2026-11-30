@@ -150,8 +150,8 @@ export default async function DashboardPage() {
               {figures.open.map((row) => (
                 <tr key={row.id} className="border-t border-cream-200">
                   <td className="px-5 py-3"><Link href={`/invoices/${row.id}`}>{row.clientName}</Link></td>
-                  <td className="mono px-3 py-3 text-[13px]">{row.number}</td>
-                  <td className="num px-3 py-3 text-right">{formatDate(row.dueDate)}</td>
+                  <td className="mono px-3 py-3 text-[13px] whitespace-nowrap">{row.number}</td>
+                  <td className="num px-3 py-3 text-right whitespace-nowrap">{formatDate(row.dueDate)}</td>
                   <td className="num px-3 py-3 text-right">{row.daysPastDue > 0 ? row.daysPastDue : "—"}</td>
                   <td className="num px-3 py-3 text-right font-medium">{money(row.balanceCents)}</td>
                   <td className="px-5 py-3"><StatusPill status={row.status} /></td>
